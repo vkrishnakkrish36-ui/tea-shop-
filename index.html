@@ -527,7 +527,7 @@
                 <!-- Optional Multi-Phone Cloud Sync (Firebase Realtime DB URL) -->
                 <div class="bg-white rounded-3xl p-4 shadow-sm border border-sky-100 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <h3 data-i18n="cloudSyncTitle" class="text-sm font-extrabold text-priyam-navy">☁️ 50+ மொபைல் Cloud Sync (Optional)</h3>
+                        <h3 data-i18n="cloudSyncTitle" class="text-sm font-extrabold text-tea-navy">☁️ 50+ மொபைல் Cloud Sync (Optional)</h3>
                         <span id="cloudBadgeStatus" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">LOCAL</span>
                     </div>
                     <p data-i18n="cloudSyncDesc" class="text-[11px] text-slate-500 leading-relaxed">
@@ -535,7 +535,7 @@
                     </p>
                     <div class="flex gap-2">
                         <input id="firebaseUrlInput" type="url" placeholder="https://your-project.firebaseio.com" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-tea-cyan">
-                        <button onclick="saveFirebaseCloudUrl()" data-i18n="saveBtn" class="px-3.5 py-2 rounded-xl bg-priyam-cyan text-white text-xs font-extrabold">சேமி</button>
+                        <button onclick="saveFirebaseCloudUrl()" data-i18n="saveBtn" class="px-3.5 py-2 rounded-xl bg-tea-cyan text-white text-xs font-extrabold">சேமி</button>
                     </div>
                 </div>
 
@@ -585,7 +585,7 @@
             <div id="scannerChooseItemView" class="hidden my-auto py-3 space-y-4">
                 <div class="text-center">
                     <span data-i18n="qrMatchedBadge" class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-extrabold mb-2">
-                        ✓ PRIYAM CLINIC QR உறுதிசெய்யப்பட்டது
+                        ✓ TEA SHOP QR உறுதிசெய்யப்பட்டது
                     </span>
                     <h4 data-i18n="selectItemHeading" class="text-base font-extrabold text-white">எதைப் பெற விரும்புகிறீர்கள்?</h4>
                     <p data-i18n="selectItemSub" class="text-xs text-slate-300">கீழே உள்ள பட்டியலில் ஒன்றைத் தேர்ந்தெடுக்கவும்</p>
@@ -608,7 +608,7 @@
                 <h3 id="resultAlertTitle" class="text-lg font-extrabold text-slate-900">அனுமதி வழங்கப்பட்டது!</h3>
                 <p id="resultAlertStatus" class="text-xs font-extrabold text-emerald-600 mt-0.5 tracking-wider">APPROVED</p>
                 <div id="resultAlertMessage" class="text-xs text-slate-700 mt-3 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100"></div>
-                <button onclick="closeResultAlertModal()" data-i18n="okBtn" class="mt-5 w-full py-3.5 rounded-2xl bg-priyam-navy text-white font-extrabold text-xs shadow-lg hover:bg-priyam-blue transition">
+                <button onclick="closeResultAlertModal()" data-i18n="okBtn" class="mt-5 w-full py-3.5 rounded-2xl bg-tea-navy text-white font-extrabold text-xs shadow-lg hover:bg-priyam-blue transition">
                     சரி (OK)
                 </button>
             </div>
@@ -631,7 +631,7 @@
                 </div>
                 <div class="flex gap-2">
                     <button onclick="closePinModal()" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">ரத்து</button>
-                    <button onclick="verifyShopPin()" data-i18n="unlockBtn" class="flex-1 py-2.5 rounded-xl bg-priyam-navy text-white font-extrabold text-xs shadow">உள்ளே செல்</button>
+                    <button onclick="verifyShopPin()" data-i18n="unlockBtn" class="flex-1 py-2.5 rounded-xl bg-tea-navy text-white font-extrabold text-xs shadow">உள்ளே செல்</button>
                 </div>
             </div>
         </div>
@@ -850,7 +850,7 @@
                 scannerHintSelect: "Choose an item to redeem",
                 cameraInitMsg: "Starting camera... Point directly at the Shop QR code.",
                 cameraFallbackMsg: "Camera unavailable. Use the instant test scan button below.",
-                invalidQrToast: "⚠️ Invalid QR! Please scan the official Priyam Clinic QR.",
+                invalidQrToast: "⚠️ Invalid QR! Please scan the official tea shop QR.",
                 simulateScanButton: "⚡ Simulate Shop QR Scan",
                 qrMatchedBadge: "✓ TEA SHOP QR VERIFIED",
                 selectItemHeading: "What would you like to take?",
@@ -1269,7 +1269,7 @@
         // =========================================================================
         // 2. PERSISTENT STATE + BROADCASTCHANNEL + OPTIONAL FIREBASE REALTIME DB
         // =========================================================================
-        const SHOP_QR_SECRET = "PRIYAM_CLINIC_SHOP_QR_OFFICIAL";
+        const SHOP_QR_SECRET = "TEA_SHOP_SHOP_QR_OFFICIAL";
         const KEYS = {
             LANG: "tea_pwa_lang_v2",
             ROLE: "tea_pwa_role_v2",
@@ -1343,7 +1343,7 @@
             }
             if (cloudDbUrl) {
                 try {
-                    await fetch(`${cloudDbUrl}/priyam_clinic_data.json`, {
+                    await fetch(`${cloudDbUrl}/tea_shop_data.json`, {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(appStore)
@@ -1559,7 +1559,7 @@
                 card.innerHTML = `
                     <div class="flex items-center justify-between mb-2">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-10 h-10 rounded-xl ${exhausted ? "bg-rose-100" : "bg-priyam-sky"} flex items-center justify-center text-xl">
+                            <div class="w-10 h-10 rounded-xl ${exhausted ? "bg-rose-100" : "bg-tea-sky"} flex items-center justify-center text-xl">
                                 ${item.icon}
                             </div>
                             <div>
@@ -2002,7 +2002,7 @@
                             <div class="flex items-center gap-2 mt-1">
                                 <span class="text-[11px] font-semibold text-slate-500">${t("dailyLimitLabel")}</span>
                                 <button onclick="changeItemDailyLimit('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-extrabold text-xs text-slate-700 hover:bg-slate-100">-</button>
-                                <span class="text-xs font-extrabold text-priyam-navy w-4 text-center">${item.limit}</span>
+                                <span class="text-xs font-extrabold text-tea-navy w-4 text-center">${item.limit}</span>
                                 <button onclick="changeItemDailyLimit('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-extrabold text-xs text-slate-700 hover:bg-slate-100">+</button>
                             </div>
                         </div>
