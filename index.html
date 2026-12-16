@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#034078">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Priyam Clinic">
+    <title>Priyam Clinic - Smart QR Token System</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Multi-Script Google Fonts (Tamil, Telugu, Malayalam, Kannada, Devanagari, Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600;700;800&family=Noto+Sans+Malayalam:wght@400;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- QRCode.js for Shop QR Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- HTML5-QRCode for Real Mobile Camera Scanning -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- Tone.js for Crisp Audio Feedback -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Tamil"', '"Noto Sans Telugu"', '"Noto Sans Malayalam"', '"Noto Sans Kannada"', '"Noto Sans Devanagari"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        priyam: {
+                            navy: '#034078',
+                            blue: '#0A58A2',
+                            cyan: '#0096D6',
+                            sky: '#E6F5FC',
+                            bg: '#F2F8FC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Malayalam', 'Noto Sans Kannada', 'Noto Sans Devanagari', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #DCEEFB 0%, #EFF7FD 100%);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Clean custom scrollbars */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+
+        @keyframes scanLaser {
+            0% { top: 10%; opacity: 0.35; }
+            50% { top: 88%; opacity: 1; }
+            100% { top: 10%; opacity: 0.35; }
+        }
+        .scanner-laser {
+            animation: scanLaser 2.2s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 10px 26px -4px rgba(0, 150, 214, 0.5); }
+            50% { box-shadow: 0 14px 34px -2px rgba(3, 64, 120, 0.7); }
+        }
+        .btn-scan-glow {
+            animation: pulseGlow 2.4s infinite;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(14px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+
+        /* Camera container overrides */
+        #qrReaderContainer video {
+            border-radius: 1.25rem !important;
+            object-fit: cover !important;
+        }
+        #qrReaderContainer__dashboard_section_csr span,
+        #qrReaderContainer__header_message {
+            display: none !important;
+        }
+
+        /* Print styles for Shop QR Poster */
+        @media print {
+            body * { visibility: hidden; }
+            #printableQrArea, #printableQrArea * { visibility: visible; }
+            #printableQrArea {
+                position: fixed;
+                inset: 0;
+                background: white;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start sm:justify-center sm:py-5 text-slate-800">
+
+    <!-- Mobile App Shell -->
+    <div class="w-full max-w-md bg-priyam-bg min-h-screen sm:min-h-[840px] sm:max-h-[900px] sm:rounded-[2.4rem] sm:shadow-2xl sm:border-[6px] sm:border-slate-900 overflow-hidden flex flex-col relative">
+
+        <!-- TOP UTILITY BAR: Sync Badge + 6-Language Switcher + Role Switch -->
+        <div class="bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between text-[11px] z-30 gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 font-bold shrink-0">
+                <span id="syncIndicatorDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="syncIndicatorText" class="text-sky-200">Local + Live Sync</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 ml-auto">
+                <!-- Language Selector -->
+                <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2 py-0.5">
+                    <span class="text-xs mr-1">🌐</span>
+                    <select id="languageSelect" onchange="setAppLanguage(this.value)" aria-label="Language" class="bg-transparent text-white font-extrabold text-[11px] outline-none cursor-pointer">
+                        <option value="ta" class="bg-slate-900">தமிழ்</option>
+                        <option value="en" class="bg-slate-900">English</option>
+                        <option value="te" class="bg-slate-900">తెలుగు</option>
+                        <option value="ml" class="bg-slate-900">മലയാളം</option>
+                        <option value="kn" class="bg-slate-900">ಕನ್ನಡ</option>
+                        <option value="hi" class="bg-slate-900">हिन्दी</option>
+                    </select>
+                </div>
+
+                <!-- Switch Role Button -->
+                <button id="topSwitchRoleBtn" onclick="switchRoleScreen()" class="hidden bg-white/10 hover:bg-white/20 text-sky-300 px-2.5 py-1 rounded-lg font-extrabold transition shrink-0">
+                    ⇄ <span data-i18n="switchBtn">மாற்று</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- SCREEN 1: ROLE SELECTION & LOGIN (User vs Shopkeeper)          -->
+        <!-- ============================================================== -->
+        <div id="roleLoginScreen" class="flex-1 flex flex-col justify-between p-5 bg-gradient-to-b from-white via-priyam-bg to-priyam-sky overflow-y-auto">
+            <div class="text-center pt-1">
+                <!-- Custom Inline SVG Recreation of Priyam Clinic Blue Interconnected Circles Logo -->
+                <div class="w-24 h-24 mx-auto rounded-3xl bg-white p-3 shadow-lg border border-sky-100 flex items-center justify-center mb-3">
+                    <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Left cyan sweeping arc -->
+                        <path d="M22 44 C18 68, 34 86, 52 90 C36 82, 28 65, 31 46 Z" fill="#0096D6"/>
+                        <path d="M22 44 C24 38, 32 38, 31 46 L26 54 Z" fill="#034078"/>
+                        <!-- Left navy & cyan split circle -->
+                        <circle cx="26" cy="36" r="10.5" fill="#034078"/>
+                        <path d="M16.5 40 A10.5 10.5 0 0 0 35.5 40 Z" fill="#0096D6" opacity="0.9"/>
+                        <!-- Top connecting motion arcs -->
+                        <path d="M37 29 Q52 22, 66 25 Q52 27, 38 33 Z" fill="#034078"/>
+                        <path d="M39 36 Q53 31, 64 33 Q52 34, 40 39 Z" fill="#034078"/>
+                        <!-- Right cyan sweeping arc -->
+                        <path d="M78 39 C84 64, 70 84, 53 90 C67 80, 73 61, 68 41 Z" fill="#0096D6"/>
+                        <path d="M68 41 L78 39 C80 48, 79 56, 76 63 L67 59 C69 53, 69 47, 68 41 Z" fill="#034078"/>
+                        <!-- Top-right large navy & cyan split circle -->
+                        <circle cx="74" cy="27" r="12.5" fill="#034078"/>
+                        <path d="M62.5 31.5 A12.5 12.5 0 0 0 85.5 31.5 Z" fill="#0096D6" opacity="0.9"/>
+                        <!-- Center small navy & cyan split circle + inner arc -->
+                        <path d="M51 54 C58 67, 56 80, 46 88 C52 78, 52 66, 46 56 Z" fill="#0096D6"/>
+                        <circle cx="48" cy="46" r="7.5" fill="#034078"/>
+                        <path d="M41 48.5 A7.5 7.5 0 0 0 55 48.5 Z" fill="#0096D6" opacity="0.92"/>
+                    </svg>
+                </div>
+
+                <h1 class="text-2xl font-extrabold text-priyam-navy tracking-tight">Priyam Clinic</h1>
+                <p data-i18n="brandLocalName" class="text-sm font-extrabold text-priyam-cyan">பிரியம் கிளினிக்</p>
+                <p data-i18n="appSubtitle" class="text-xs text-slate-500 mt-0.5">ஸ்மார்ட் டீ & ஸ்நாக்ஸ் QR டோக்கன் செயலி</p>
+
+                <!-- Quick 1-Tap Language Pills -->
+                <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+                    <button onclick="setAppLanguage('ta')" data-lang-btn="ta" class="lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition">தமிழ்</button>
+                    <button onclick="setAppLanguage('en')" data-lang-btn="en" class="lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition">English</button>
+                    <button onclick="setAppLanguage('te')" data-lang-btn="te" class="lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition">తెలుగు</button>
+                    <button onclick="setAppLanguage('ml')" data-lang-btn="ml" class="lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition">മലയാളം</button>
+                    <button onclick="setAppLanguage('kn')" data-lang-btn="kn" class="lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition">ಕನ್ನಡ</button>
+                    <button onclick="setAppLanguage('hi')" data-lang-btn="hi" class="lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition">हिन्दी</button>
+                </div>
+            </div>
+
+            <!-- Role Cards -->
+            <div class="space-y-3.5 my-3">
+                <!-- 1. User / Staff Login Card -->
+                <div class="bg-white rounded-3xl p-4 shadow-md border border-sky-100 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-priyam-sky text-priyam-navy flex items-center justify-center text-xl shrink-0">
+                            👤
+                        </div>
+                        <div>
+                            <h2 data-i18n="userCardTitle" class="text-base font-extrabold text-slate-800">பயனர் (User / Staff)</h2>
+                            <p data-i18n="userCardDesc" class="text-[11px] text-slate-500">உங்கள் மொபைலில் ஸ்கேன் செய்து டீ/ஸ்நாக்ஸ் பெற</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div>
+                            <label data-i18n="nameInputLabel" class="block text-[11px] font-bold text-slate-600 mb-1">உங்கள் பெயர் (Your Name) *</label>
+                            <input id="inputUserName" type="text" data-i18n-placeholder="nameInputPlaceholder" placeholder="உதா: சரவணன் / Saravanan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-priyam-cyan focus:ring-2 focus:ring-sky-100 outline-none text-sm font-bold">
+                        </div>
+                        <div>
+                            <label data-i18n="idInputLabel" class="block text-[11px] font-bold text-slate-600 mb-1">மொபைல் எண் அல்லது Staff ID *</label>
+                            <input id="inputUserPhone" type="text" data-i18n-placeholder="idInputPlaceholder" placeholder="உதா: 9876543210 அல்லது EMP01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-priyam-cyan focus:ring-2 focus:ring-sky-100 outline-none text-sm font-bold">
+                        </div>
+                        <button onclick="handleUserLogin()" data-i18n="userLoginBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-priyam-navy to-priyam-cyan text-white font-extrabold text-sm shadow-lg active:scale-[0.98] transition">
+                            பயனராக உள்ளே செல் →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Shopkeeper / Admin Card -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-slate-100 text-priyam-navy flex items-center justify-center text-lg shrink-0">
+                            🏪
+                        </div>
+                        <div>
+                            <h2 data-i18n="shopCardTitle" class="text-sm font-extrabold text-slate-800">கடைக்காரர் (Shopkeeper)</h2>
+                            <p data-i18n="shopCardDesc" class="text-[11px] text-slate-500">QR கோடு, மொத்த கணக்கு & பொருட்கள்</p>
+                        </div>
+                    </div>
+                    <button onclick="openPinModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-priyam-navy text-white text-xs font-extrabold shadow transition shrink-0">
+                        🔐 <span data-i18n="openBtn">திறக்க</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Install PWA Hint Banner -->
+            <div class="bg-white/80 border border-sky-200 rounded-2xl px-3.5 py-2.5 text-center">
+                <p data-i18n="installPwaHint" class="text-[11px] font-bold text-priyam-navy">
+                    📲 மொபைலில் ஆப் போல வைக்க: Browser Menu (⋮) → "Add to Home screen"
+                </p>
+            </div>
+        </div>
+
+
+        <!-- ============================================================== -->
+        <!-- SCREEN 2: USER / STAFF APP                                     -->
+        <!-- ============================================================== -->
+        <div id="userDashboardScreen" class="hidden flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Header -->
+            <header class="bg-white pt-3.5 pb-3.5 px-5 rounded-b-3xl shadow-sm border-b border-sky-100 shrink-0">
+                <div class="flex items-center justify-between mb-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-priyam-sky flex items-center justify-center p-1.5 border border-sky-100">
+                            <svg viewBox="0 0 100 100" class="w-full h-full">
+                                <path d="M22 44 C18 68, 34 86, 52 90 C36 82, 28 65, 31 46 Z" fill="#0096D6"/>
+                                <circle cx="26" cy="36" r="10.5" fill="#034078"/>
+                                <path d="M37 29 Q52 22, 66 25 Q52 27, 38 33 Z" fill="#034078"/>
+                                <path d="M78 39 C84 64, 70 84, 53 90 C67 80, 73 61, 68 41 Z" fill="#0096D6"/>
+                                <circle cx="74" cy="27" r="12.5" fill="#034078"/>
+                                <path d="M51 54 C58 67, 56 80, 46 88 C52 78, 52 66, 46 56 Z" fill="#0096D6"/>
+                                <circle cx="48" cy="46" r="7.5" fill="#034078"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-base font-extrabold text-priyam-navy leading-tight">Priyam Clinic</h1>
+                            <p data-i18n="brandLocalName" class="text-[11px] font-bold text-priyam-cyan">பிரியம் கிளினிக்</p>
+                        </div>
+                    </div>
+
+                    <span id="userBadgeId" class="bg-priyam-sky text-priyam-navy border border-sky-200 px-2.5 py-1 rounded-xl text-[11px] font-extrabold">
+                        ID: ---
+                    </span>
+                </div>
+
+                <!-- Welcome Strip -->
+                <div class="flex items-center justify-between bg-gradient-to-r from-priyam-sky to-white p-3 rounded-2xl border border-sky-100">
+                    <div>
+                        <p data-i18n="welcomeTag" class="text-[10px] font-bold text-slate-400 uppercase">நல்வரவு / WELCOME</p>
+                        <h2 id="userWelcomeName" class="text-base font-extrabold text-slate-800">வணக்கம்</h2>
+                    </div>
+                    <span class="text-[10px] font-bold bg-white text-priyam-navy px-2.5 py-1 rounded-lg border border-sky-100 shadow-2xs">
+                        🕒 <span data-i18n="resetMidnightBadge">ரீசெட்: 12:00 AM</span>
+                    </span>
+                </div>
+            </header>
+
+            <!-- Scrollable User Body -->
+            <main class="flex-1 px-5 py-4 space-y-4 overflow-y-auto">
+                
+                <!-- Prominent Tap to Scan Button -->
+                <button id="userTapScanBtn" onclick="openScannerModal()" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-priyam-navy via-priyam-blue to-priyam-cyan text-white font-bold shadow-lg btn-scan-glow active:scale-[0.98] transition-all flex items-center justify-center gap-3.5 border border-sky-300/30">
+                    <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center border border-white/25 shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <div data-i18n="tapToScanTitle" class="text-base font-extrabold leading-snug">ஸ்கேன் செய்ய அழுத்தவும்</div>
+                        <div data-i18n="tapToScanSub" class="text-[11px] font-semibold text-sky-100 tracking-wider uppercase">TAP TO SCAN SHOP QR</div>
+                    </div>
+                </button>
+
+                <!-- Today's Quotas Section -->
+                <div>
+                    <div class="mb-2">
+                        <h3 data-i18n="todaysQuotaHeading" class="text-sm font-extrabold text-slate-800">இன்றைய டோக்கன்கள் (Today's Quota)</h3>
+                        <p data-i18n="todaysQuotaDesc" class="text-[11px] text-slate-500">வரம்பு முடிந்த பிறகு மீண்டும் ஸ்கேன் செய்ய முடியாது</p>
+                    </div>
+                    <div id="userQuotaCardsList" class="space-y-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Today's Scan Logs for this User -->
+                <div>
+                    <h4 data-i18n="userHistoryHeading" class="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-2">
+                        இன்றைய உங்கள் பதிவுகள் (Your Scans Today)
+                    </h4>
+                    <div id="userTodayLogsList" class="space-y-2 pb-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </main>
+
+            <!-- Footer -->
+            <footer class="bg-white border-t border-sky-100 px-5 py-2.5 text-center shrink-0">
+                <p id="userDailyRuleFooter" class="text-xs font-extrabold text-priyam-navy">
+                    தினசரி வரம்பு: 2 டீ + 1 ஸ்நாக்ஸ் மட்டுமே
+                </p>
+                <p data-i18n="autoResetFooter" class="text-[10px] text-slate-400 mt-0.5">அடுத்த நாள் நள்ளிரவு 12:00 மணிக்கு தானாகவே புதுப்பிக்கப்படும்</p>
+            </footer>
+        </div>
+
+
+        <!-- ============================================================== -->
+        <!-- SCREEN 3: SHOPKEEPER / ADMIN APP                               -->
+        <!-- ============================================================== -->
+        <div id="shopDashboardScreen" class="hidden flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Header -->
+            <header class="bg-priyam-navy text-white pt-3.5 pb-3.5 px-5 rounded-b-3xl shadow-md shrink-0">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow shrink-0">
+                            <svg viewBox="0 0 100 100" class="w-full h-full">
+                                <path d="M22 44 C18 68, 34 86, 52 90 C36 82, 28 65, 31 46 Z" fill="#0096D6"/>
+                                <circle cx="26" cy="36" r="10.5" fill="#034078"/>
+                                <path d="M37 29 Q52 22, 66 25 Q52 27, 38 33 Z" fill="#034078"/>
+                                <path d="M78 39 C84 64, 70 84, 53 90 C67 80, 73 61, 68 41 Z" fill="#0096D6"/>
+                                <circle cx="74" cy="27" r="12.5" fill="#034078"/>
+                                <path d="M51 54 C58 67, 56 80, 46 88 C52 78, 52 66, 46 56 Z" fill="#0096D6"/>
+                                <circle cx="48" cy="46" r="7.5" fill="#034078"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <h1 data-i18n="brandLocalName" class="text-base font-extrabold leading-tight">பிரியம் கிளினிக்</h1>
+                                <span class="text-[10px] font-extrabold bg-priyam-cyan text-white px-2 py-0.5 rounded-full">SHOP</span>
+                            </div>
+                            <p data-i18n="shopHeaderSub" class="text-[11px] text-sky-200">கடைக்காரர் நேரடி கட்டுப்பாட்டு அறை</p>
+                        </div>
+                    </div>
+
+                    <button onclick="lockShopScreen()" class="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl font-bold border border-white/15 transition shrink-0">
+                        🔒 <span data-i18n="lockBtn">பூட்டு</span>
+                    </button>
+                </div>
+
+                <!-- 3 Tabs -->
+                <div class="grid grid-cols-3 gap-1.5 mt-3.5 bg-priyam-blue/80 p-1 rounded-2xl border border-white/10">
+                    <button id="shopTabBtnQr" onclick="setShopTab('qr')" class="py-2 px-1.5 rounded-xl text-[11px] font-extrabold bg-white text-priyam-navy shadow transition">
+                        📷 <span data-i18n="tabShopQr">கடை QR</span>
+                    </button>
+                    <button id="shopTabBtnLive" onclick="setShopTab('live')" class="py-2 px-1.5 rounded-xl text-[11px] font-extrabold text-sky-100 hover:text-white transition">
+                        📊 <span data-i18n="tabLiveCount">நேரடி கணக்கு</span>
+                    </button>
+                    <button id="shopTabBtnSettings" onclick="setShopTab('settings')" class="py-2 px-1.5 rounded-xl text-[11px] font-extrabold text-sky-100 hover:text-white transition">
+                        ⚙️ <span data-i18n="tabSettings">அமைப்புகள்</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- TAB 1: SHOP QR CODE DISPLAY & PRINT -->
+            <main id="shopViewQr" class="flex-1 px-5 py-4 space-y-4 overflow-y-auto">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-sky-100 text-center space-y-3">
+                    <span data-i18n="shopQrTag" class="inline-block px-3 py-1 rounded-full bg-priyam-sky text-priyam-navy text-xs font-extrabold">
+                        கடையின் அதிகாரப்பூர்வ QR கோடு
+                    </span>
+
+                    <div class="relative inline-flex items-center justify-center p-4 bg-white rounded-3xl border-2 border-dashed border-priyam-cyan/60 shadow-inner">
+                        <div id="shopQrRenderTarget" class="flex items-center justify-center"></div>
+                        <!-- Center Mini Logo -->
+                        <div class="absolute w-11 h-11 bg-white rounded-xl p-1 shadow-md border border-sky-100 flex items-center justify-center">
+                            <svg viewBox="0 0 100 100" class="w-full h-full">
+                                <circle cx="26" cy="36" r="11" fill="#034078"/>
+                                <circle cx="74" cy="27" r="13" fill="#034078"/>
+                                <circle cx="48" cy="46" r="8" fill="#0096D6"/>
+                                <path d="M22 48 C22 72, 42 88, 54 90" stroke="#0096D6" stroke-width="8" fill="none" stroke-linecap="round"/>
+                                <path d="M76 42 C78 68, 64 84, 52 90" stroke="#0096D6" stroke-width="8" fill="none" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <p data-i18n="shopQrHelpText" class="text-xs font-bold text-slate-600">
+                        பயனர்கள் தங்கள் மொபைலில் இந்த QR கோடை ஸ்கேன் செய்து டீ / ஸ்நாக்ஸ் பெறுவார்கள்.
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button onclick="openFullScreenQr()" class="py-2.5 px-3 rounded-xl bg-priyam-navy text-white text-xs font-extrabold shadow hover:bg-priyam-blue transition">
+                            ⛶ <span data-i18n="fullScreenPrintBtn">பெரிதாக்கு / Print</span>
+                        </button>
+                        <button onclick="downloadShopQrImage()" class="py-2.5 px-3 rounded-xl bg-priyam-sky text-priyam-navy border border-sky-200 text-xs font-extrabold hover:bg-sky-100 transition">
+                            ⬇️ <span data-i18n="downloadQrBtn">QR பதிவிறக்கம்</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Summary Strip on QR Tab -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-sky-100 flex items-center justify-between">
+                    <div>
+                        <p data-i18n="scannedUsersTodayLabel" class="text-[11px] font-bold text-slate-500">இன்று ஸ்கேன் செய்த நபர்கள்</p>
+                        <p id="qrTabUsersCount" class="text-xl font-extrabold text-priyam-navy">0</p>
+                    </div>
+                    <button onclick="setShopTab('live')" class="px-3.5 py-2 rounded-xl bg-priyam-sky text-priyam-navy text-xs font-extrabold">
+                        <span data-i18n="viewLiveLogsBtn">நேரடி கணக்கு பார்</span> →
+                    </button>
+                </div>
+            </main>
+
+            <!-- TAB 2: LIVE DASHBOARD COUNTS & SCAN LOGS -->
+            <main id="shopViewLive" class="hidden flex-1 px-5 py-4 space-y-4 overflow-y-auto">
+                <!-- Today's Counters Card -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-sky-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 data-i18n="todaysSummaryTitle" class="text-sm font-extrabold text-slate-800">இன்றைய மொத்த கணக்கு</h3>
+                            <p id="todayDateDisplay" class="text-[11px] font-bold text-priyam-cyan">---</p>
+                        </div>
+                        <div class="bg-priyam-sky border border-sky-200 px-3 py-1.5 rounded-2xl text-right">
+                            <div data-i18n="scannedUsersTodayLabel" class="text-[10px] font-bold text-slate-500">ஸ்கேன் செய்த நபர்கள்</div>
+                            <div id="liveUniqueUsersCount" class="text-base font-extrabold text-priyam-navy leading-tight">0</div>
+                        </div>
+                    </div>
+
+                    <div id="shopItemSummaryGrid" class="grid grid-cols-2 gap-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Export CSV & Reset Today Actions -->
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="exportTodayCsv()" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold transition">
+                            📄 <span data-i18n="exportCsvBtn">CSV கணக்கு எடு</span>
+                        </button>
+                        <button onclick="confirmResetTodayData()" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-extrabold transition">
+                            🔄 <span data-i18n="resetTodayBtn">இன்றைய கணக்கு ரீசெட்</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Scan Feed -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                            <h3 data-i18n="liveScansHeading" class="text-sm font-extrabold text-slate-800">நேரடி வருகை (Live Scans)</h3>
+                        </div>
+                        <span data-i18n="todaysRecordsTag" class="text-[10px] font-bold text-slate-400">இன்றைய பதிவுகள்</span>
+                    </div>
+                    <div id="shopScanLogsContainer" class="space-y-2.5 pb-4">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </main>
+
+            <!-- TAB 3: SHOP OWNER SETTINGS (Add Items, Limits, PIN & Cloud Sync) -->
+            <main id="shopViewSettings" class="hidden flex-1 px-5 py-4 space-y-4 overflow-y-auto">
+                
+                <!-- Owner Exclusive Banner -->
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5">
+                    <span class="text-lg">👑</span>
+                    <div>
+                        <h3 data-i18n="ownerExclusiveTitle" class="text-xs font-extrabold text-amber-900">கடை உரிமையாளர் மட்டும் (Shop Owner Only)</h3>
+                        <p data-i18n="ownerExclusiveDesc" class="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                            இங்கே நீங்கள் சேர்க்கும் புதிய பொருட்கள் (உதா: காபி, ஜூஸ், பிஸ்கட்) மற்றும் தினசரி வரம்புகள் உடனடியாகப் பயனர்களின் திரையில் தோன்றும்.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Add New Item Form -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-sky-100 space-y-3">
+                    <h3 data-i18n="addNewItemTitle" class="text-sm font-extrabold text-priyam-navy">➕ புதிய பொருள் சேர்க்க</h3>
+                    
+                    <div>
+                        <label data-i18n="itemNameField" class="block text-xs font-bold text-slate-700 mb-1">பொருளின் பெயர்</label>
+                        <input id="newItemNameInput" type="text" data-i18n-placeholder="itemNameFieldPlaceholder" placeholder="உதா: காபி, ஜூஸ், பிஸ்கட்" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-priyam-cyan outline-none text-sm font-bold">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label data-i18n="itemIconField" class="block text-xs font-bold text-slate-700 mb-1">ஐகான் (Icon)</label>
+                            <select id="newItemIconSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-priyam-cyan outline-none text-sm font-bold bg-white">
+                                <option value="☕">☕ Coffee / Tea</option>
+                                <option value="🧃">🧃 Juice</option>
+                                <option value="🍪">🍪 Biscuit</option>
+                                <option value="🥟">🥟 Samosa / Vada</option>
+                                <option value="🥛">🥛 Milk / Buttermilk</option>
+                                <option value="🍌">🍌 Fruit</option>
+                                <option value="🍲">🍲 Tiffin</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label data-i18n="itemLimitField" class="block text-xs font-bold text-slate-700 mb-1">தினசரி வரம்பு</label>
+                            <input id="newItemLimitInput" type="number" min="1" max="20" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-priyam-cyan outline-none text-sm font-extrabold text-center">
+                        </div>
+                    </div>
+
+                    <button onclick="addNewShopItem()" data-i18n="addItemButton" class="w-full py-3 rounded-xl bg-priyam-navy hover:bg-priyam-blue text-white font-extrabold text-xs shadow-md active:scale-[0.98] transition">
+                        + புதிய பொருளைச் சேர்க்கவும்
+                    </button>
+                </div>
+
+                <!-- Manage Existing Items -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-sky-100 space-y-3">
+                    <h3 data-i18n="manageItemsTitle" class="text-sm font-extrabold text-slate-800">தற்போதுள்ள பொருட்கள் & தினசரி வரம்பு</h3>
+                    <div id="settingsItemsList" class="space-y-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Optional Multi-Phone Cloud Sync (Firebase Realtime DB URL) -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-sky-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 data-i18n="cloudSyncTitle" class="text-sm font-extrabold text-priyam-navy">☁️ 50+ மொபைல் Cloud Sync (Optional)</h3>
+                        <span id="cloudBadgeStatus" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">LOCAL</span>
+                    </div>
+                    <p data-i18n="cloudSyncDesc" class="text-[11px] text-slate-500 leading-relaxed">
+                        அனைத்து 50+ மொபைல்களிலும் ஒரே நேரத்தில் டேட்டா இணைக்க உங்கள் இலவச Firebase Realtime Database URL-ஐ இங்கே சேமிக்கவும்.
+                    </p>
+                    <div class="flex gap-2">
+                        <input id="firebaseUrlInput" type="url" placeholder="https://your-project.firebaseio.com" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-priyam-cyan">
+                        <button onclick="saveFirebaseCloudUrl()" data-i18n="saveBtn" class="px-3.5 py-2 rounded-xl bg-priyam-cyan text-white text-xs font-extrabold">சேமி</button>
+                    </div>
+                </div>
+
+                <!-- Change Shopkeeper PIN -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-sky-100 space-y-2.5">
+                    <h3 data-i18n="changePinTitle" class="text-sm font-extrabold text-slate-800">🔐 கடைக்காரர் PIN மாற்ற</h3>
+                    <div class="flex gap-2">
+                        <input id="updatePinInput" type="text" inputmode="numeric" maxlength="4" data-i18n-placeholder="newPinPlaceholder" placeholder="புதிய 4 இலக்க PIN" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-extrabold tracking-widest outline-none focus:border-priyam-cyan">
+                        <button onclick="saveNewShopPin()" data-i18n="updateBtn" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">மாற்று</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+
+        <!-- ============================================================== -->
+        <!-- MODALS (Scanner, Result Alert, Shop PIN, Fullscreen QR, Reset) -->
+        <!-- ============================================================== -->
+
+        <!-- 1. QR SCANNER MODAL -->
+        <div id="scannerModal" class="hidden absolute inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex flex-col justify-between p-5 text-white animate-slide-up overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 data-i18n="scannerModalTitle" class="text-base font-extrabold text-sky-300">QR ஸ்கேனர் (Shop QR Scanner)</h3>
+                    <p id="scannerSubtitle" class="text-xs text-slate-300">கடையின் QR கோடை கேமராவில் காட்டவும்</p>
+                </div>
+                <button onclick="closeScannerModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold">✕</button>
+            </div>
+
+            <!-- Step A: Camera Viewfinder -->
+            <div id="scannerCameraView" class="my-auto py-4 flex flex-col items-center space-y-4">
+                <div class="relative w-64 h-64 rounded-3xl border-2 border-sky-400/70 bg-slate-900 overflow-hidden shadow-2xl flex items-center justify-center">
+                    <div id="qrReaderContainer" class="w-full h-full"></div>
+                    <div class="scanner-laser pointer-events-none absolute left-4 right-4 h-0.5 bg-sky-400 shadow-[0_0_12px_#38bdf8] z-10"></div>
+                </div>
+
+                <p id="cameraFeedbackMsg" class="text-center text-xs text-sky-200 font-medium px-4">
+                    கேமரா தயாராகிறது... கடையின் QR கோடை நேராகப் பிடிக்கவும்.
+                </p>
+
+                <button onclick="handleShopQrMatched()" data-i18n="simulateScanButton" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-extrabold text-sky-200 transition">
+                    ⚡ நேரடி சோதனை ஸ்கேன் (Simulate QR Scan)
+                </button>
+            </div>
+
+            <!-- Step B: Choose Item to Redeem -->
+            <div id="scannerChooseItemView" class="hidden my-auto py-3 space-y-4">
+                <div class="text-center">
+                    <span data-i18n="qrMatchedBadge" class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-extrabold mb-2">
+                        ✓ PRIYAM CLINIC QR உறுதிசெய்யப்பட்டது
+                    </span>
+                    <h4 data-i18n="selectItemHeading" class="text-base font-extrabold text-white">எதைப் பெற விரும்புகிறீர்கள்?</h4>
+                    <p data-i18n="selectItemSub" class="text-xs text-slate-300">கீழே உள்ள பட்டியலில் ஒன்றைத் தேர்ந்தெடுக்கவும்</p>
+                </div>
+
+                <div id="scannerItemsOptionsList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <button onclick="closeScannerModal()" data-i18n="cancelBtn" class="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 shrink-0">
+                ரத்து செய் (Cancel)
+            </button>
+        </div>
+
+        <!-- 2. SCAN RESULT ALERT MODAL -->
+        <div id="resultAlertModal" class="hidden absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-5">
+            <div id="resultAlertCard" class="w-full max-w-sm bg-white rounded-3xl p-6 text-center shadow-2xl animate-slide-up border-4 border-emerald-500">
+                <div id="resultAlertIcon" class="w-16 h-16 mx-auto rounded-full flex items-center justify-center text-3xl mb-3">✅</div>
+                <h3 id="resultAlertTitle" class="text-lg font-extrabold text-slate-900">அனுமதி வழங்கப்பட்டது!</h3>
+                <p id="resultAlertStatus" class="text-xs font-extrabold text-emerald-600 mt-0.5 tracking-wider">APPROVED</p>
+                <div id="resultAlertMessage" class="text-xs text-slate-700 mt-3 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100"></div>
+                <button onclick="closeResultAlertModal()" data-i18n="okBtn" class="mt-5 w-full py-3.5 rounded-2xl bg-priyam-navy text-white font-extrabold text-xs shadow-lg hover:bg-priyam-blue transition">
+                    சரி (OK)
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. SHOPKEEPER PIN MODAL -->
+        <div id="pinAuthModal" class="hidden absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-5">
+            <div class="w-full max-w-xs bg-white rounded-3xl p-6 text-center shadow-2xl animate-slide-up space-y-4">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-priyam-sky text-priyam-navy flex items-center justify-center text-2xl border border-sky-200">
+                    🔐
+                </div>
+                <div>
+                    <h3 data-i18n="pinModalTitle" class="text-base font-extrabold text-slate-800">கடைக்காரர் பாதுகாப்பு PIN</h3>
+                    <p data-i18n="pinModalDesc" class="text-xs text-slate-500 mt-1">கடை உரிமையாளர் மட்டுமே உள்ளே செல்ல முடியும்</p>
+                </div>
+                <div>
+                    <input id="pinAuthInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full text-center tracking-[0.6em] text-xl font-extrabold py-3 rounded-2xl border-2 border-sky-200 focus:border-priyam-cyan outline-none">
+                    <p class="text-[11px] font-semibold text-priyam-cyan mt-1.5"><span data-i18n="defaultPinHint">ஆரம்ப PIN</span>: <b>1234</b></p>
+                    <p id="pinAuthError" data-i18n="wrongPinMsg" class="hidden text-xs font-bold text-rose-600 mt-1">தவறான PIN! மீண்டும் முயற்சிக்கவும்.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="closePinModal()" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">ரத்து</button>
+                    <button onclick="verifyShopPin()" data-i18n="unlockBtn" class="flex-1 py-2.5 rounded-xl bg-priyam-navy text-white font-extrabold text-xs shadow">உள்ளே செல்</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. FULLSCREEN PRINTABLE QR MODAL -->
+        <div id="fullScreenQrModal" class="hidden absolute inset-0 z-50 bg-white flex flex-col items-center justify-between p-6 text-center animate-slide-up">
+            <div class="w-full flex items-center justify-between">
+                <span class="text-xs font-extrabold text-priyam-navy">PRIYAM CLINIC</span>
+                <button onclick="closeFullScreenQr()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+            </div>
+            <div id="printableQrArea" class="space-y-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-priyam-navy">Priyam Clinic</h2>
+                    <p data-i18n="brandLocalName" class="text-sm font-bold text-priyam-cyan">பிரியம் கிளினிக்</p>
+                </div>
+                <div id="fullScreenQrBox" class="p-5 bg-white rounded-3xl border-4 border-priyam-cyan shadow-xl inline-block"></div>
+                <p data-i18n="shopQrHelpText" class="text-xs font-bold text-slate-600 max-w-xs mx-auto">
+                    பயனர்கள் தங்கள் மொபைலில் இந்த QR கோடை ஸ்கேன் செய்து டீ / ஸ்நாக்ஸ் பெறுவார்கள்.
+                </p>
+            </div>
+            <div class="w-full grid grid-cols-2 gap-2.5">
+                <button onclick="window.print()" class="py-3 rounded-2xl bg-priyam-cyan text-white font-extrabold text-xs">🖨️ Print QR</button>
+                <button onclick="closeFullScreenQr()" data-i18n="okBtn" class="py-3 rounded-2xl bg-priyam-navy text-white font-extrabold text-xs">சரி (OK)</button>
+            </div>
+        </div>
+
+        <!-- 5. CUSTOM CONFIRMATION MODAL (No confirm() used) -->
+        <div id="confirmActionModal" class="hidden absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-5">
+            <div class="w-full max-w-xs bg-white rounded-3xl p-5 text-center shadow-2xl animate-slide-up space-y-4">
+                <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">⚠️</div>
+                <div>
+                    <h3 data-i18n="resetConfirmTitle" class="text-base font-extrabold text-slate-800">இன்றைய கணக்கை அழிக்கவா?</h3>
+                    <p data-i18n="resetConfirmDesc" class="text-xs text-slate-500 mt-1">இன்றைய அனைத்து டீ மற்றும் ஸ்நாக்ஸ் ஸ்கேன் பதிவுகளும் 0 ஆக மாற்றப்படும்.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="closeConfirmModal()" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">ரத்து</button>
+                    <button onclick="executeResetTodayData()" data-i18n="confirmYesBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs shadow">ஆம், ரீசெட் செய்</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="appToast" class="hidden absolute bottom-16 left-4 right-4 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl text-center animate-slide-up"></div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. MULTI-LANGUAGE DICTIONARY (Tamil, English, Telugu, Malayalam, Kannada, Hindi)
+        // =========================================================================
+        const I18N = {
+            ta: {
+                brandLocalName: "பிரியம் கிளினிக்",
+                appSubtitle: "ஸ்மார்ட் டீ & ஸ்நாக்ஸ் QR டோக்கன் செயலி",
+                switchBtn: "மாற்று",
+                userCardTitle: "பயனர் (User / Staff)",
+                userCardDesc: "உங்கள் மொபைலில் ஸ்கேன் செய்து டீ/ஸ்நாக்ஸ் பெற",
+                nameInputLabel: "உங்கள் பெயர் (Your Name) *",
+                nameInputPlaceholder: "உதா: சரவணன் / Saravanan",
+                idInputLabel: "மொபைல் எண் அல்லது Staff ID *",
+                idInputPlaceholder: "உதா: 9876543210 அல்லது EMP01",
+                userLoginBtn: "பயனராக உள்ளே செல் →",
+                shopCardTitle: "கடைக்காரர் (Shopkeeper)",
+                shopCardDesc: "QR கோடு, மொத்த கணக்கு & பொருட்கள்",
+                openBtn: "திறக்க",
+                installPwaHint: "📲 மொபைலில் ஆப் போல வைக்க: Browser Menu (⋮) → \"Add to Home screen\"",
+                welcomeTag: "நல்வரவு / WELCOME",
+                greetingPrefix: "வணக்கம்,",
+                resetMidnightBadge: "ரீசெட்: 12:00 AM",
+                tapToScanTitle: "ஸ்கேன் செய்ய அழுத்தவும்",
+                tapToScanSub: "TAP TO SCAN SHOP QR",
+                todaysQuotaHeading: "இன்றைய டோக்கன்கள் (Today's Quota)",
+                todaysQuotaDesc: "வரம்பு முடிந்த பிறகு மீண்டும் ஸ்கேன் செய்ய முடியாது",
+                userHistoryHeading: "இன்றைய உங்கள் பதிவுகள் (Your Scans Today)",
+                noScansUserMsg: "இன்று இதுவரை ஸ்கேன் செய்யவில்லை",
+                autoResetFooter: "அடுத்த நாள் நள்ளிரவு 12:00 மணிக்கு தானாகவே புதுப்பிக்கப்படும்",
+                dailyLimitLabel: "தினசரி வரம்பு:",
+                timesUnit: "முறை",
+                exhaustedTag: "முடிந்தது (0 மீதம்)",
+                remainingTag: "{n} மீதம் உள்ளது",
+                usedRatioText: "{used} / {limit} பயன்படுத்தப்பட்டது",
+                dailyRuleSummary: "தினசரி வரம்பு: {rules} மட்டுமே",
+                statusApproved: "✓ பெறப்பட்டது (Approved)",
+                statusBlocked: "✕ ஸ்கேன் தடுக்கப்பட்டது (Limit Reached)",
+                shopHeaderSub: "கடைக்காரர் நேரடி கட்டுப்பாட்டு அறை",
+                lockBtn: "பூட்டு",
+                tabShopQr: "கடை QR",
+                tabLiveCount: "நேரடி கணக்கு",
+                tabSettings: "அமைப்புகள்",
+                shopQrTag: "கடையின் அதிகாரப்பூர்வ QR கோடு",
+                shopQrHelpText: "பயனர்கள் தங்கள் மொபைலில் இந்த QR கோடை ஸ்கேன் செய்து டீ / ஸ்நாக்ஸ் பெறுவார்கள்.",
+                fullScreenPrintBtn: "பெரிதாக்கு / Print",
+                downloadQrBtn: "QR பதிவிறக்கம்",
+                scannedUsersTodayLabel: "இன்று ஸ்கேன் செய்த நபர்கள்",
+                peopleUnit: "பேர்",
+                viewLiveLogsBtn: "நேரடி கணக்கு பார்",
+                todaysSummaryTitle: "இன்றைய மொத்த கணக்கு",
+                exportCsvBtn: "CSV கணக்கு எடு",
+                resetTodayBtn: "இன்றைய கணக்கு ரீசெட்",
+                liveScansHeading: "நேரடி வருகை (Live Scans)",
+                todaysRecordsTag: "இன்றைய பதிவுகள்",
+                noScansShopMsg: "இன்று இதுவரை யாரும் ஸ்கேன் செய்யவில்லை",
+                ownerExclusiveTitle: "கடை உரிமையாளர் மட்டும் (Shop Owner Only)",
+                ownerExclusiveDesc: "இங்கே நீங்கள் சேர்க்கும் புதிய பொருட்கள் (உதா: காபி, ஜூஸ், பிஸ்கட்) மற்றும் தினசரி வரம்புகள் உடனடியாகப் பயனர்களின் திரையில் தோன்றும்.",
+                addNewItemTitle: "➕ புதிய பொருள் சேர்க்க",
+                itemNameField: "பொருளின் பெயர்",
+                itemNameFieldPlaceholder: "உதா: காபி, ஜூஸ், பிஸ்கட்",
+                itemIconField: "ஐகான் (Icon)",
+                itemLimitField: "தினசரி வரம்பு",
+                addItemButton: "+ புதிய பொருளைச் சேர்க்கவும்",
+                manageItemsTitle: "தற்போதுள்ள பொருட்கள் & தினசரி வரம்பு",
+                cloudSyncTitle: "☁️ 50+ மொபைல் Cloud Sync (Optional)",
+                cloudSyncDesc: "அனைத்து 50+ மொபைல்களிலும் ஒரே நேரத்தில் டேட்டா இணைக்க உங்கள் இலவச Firebase Realtime Database URL-ஐ இங்கே சேமிக்கவும்.",
+                saveBtn: "சேமி",
+                changePinTitle: "🔐 கடைக்காரர் PIN மாற்ற",
+                newPinPlaceholder: "புதிய 4 இலக்க PIN",
+                updateBtn: "மாற்று",
+                scannerModalTitle: "QR ஸ்கேனர் (Shop QR Scanner)",
+                scannerHintCamera: "கடையின் QR கோடை கேமராவில் காட்டவும்",
+                scannerHintSelect: "பெற வேண்டிய பொருளைத் தேர்வு செய்க",
+                cameraInitMsg: "கேமரா தயாராகிறது... கடையின் QR கோடை நேராகப் பிடிக்கவும்.",
+                cameraFallbackMsg: "கேமரா அனுமதி இல்லை. கீழே உள்ள சோதனை பொத்தானைப் பயன்படுத்தலாம்.",
+                invalidQrToast: "⚠️ தவறான QR கோடு! பிரியம் கிளினிக் QR கோடை ஸ்கேன் செய்யவும்.",
+                simulateScanButton: "⚡ நேரடி சோதனை ஸ்கேன் (Simulate QR Scan)",
+                qrMatchedBadge: "✓ PRIYAM CLINIC QR உறுதிசெய்யப்பட்டது",
+                selectItemHeading: "எதைப் பெற விரும்புகிறீர்கள்?",
+                selectItemSub: "கீழே உள்ள பட்டியலில் ஒன்றைத் தேர்ந்தெடுக்கவும்",
+                todaysUsedShort: "இன்றைய கணக்கு:",
+                limitReachedTag: "வரம்பு முடிந்தது",
+                chooseBtn: "தேர்வு செய் →",
+                cancelBtn: "ரத்து செய்",
+                okBtn: "சரி (OK)",
+                pinModalTitle: "கடைக்காரர் பாதுகாப்பு PIN",
+                pinModalDesc: "கடை உரிமையாளர் மட்டுமே உள்ளே செல்ல முடியும்",
+                defaultPinHint: "ஆரம்ப PIN",
+                wrongPinMsg: "தவறான PIN! மீண்டும் முயற்சிக்கவும்.",
+                unlockBtn: "உள்ளே செல்",
+                resetConfirmTitle: "இன்றைய கணக்கை அழிக்கவா?",
+                resetConfirmDesc: "இன்றைய அனைத்து டீ மற்றும் ஸ்நாக்ஸ் ஸ்கேன் பதிவுகளும் 0 ஆக மாற்றப்படும்.",
+                confirmYesBtn: "ஆம், ரீசெட் செய்",
+                approvedModalTitle: "அனுமதி வழங்கப்பட்டது!",
+                approvedModalBody: "<b>{name} ({id})</b> அவர்களுக்கு <b>1 {item}</b> வழங்க அனுமதிக்கப்பட்டுள்ளது.<br><span class='text-priyam-navy font-extrabold mt-1.5 inline-block'>இன்று மீதமுள்ளவை: {rem}</span>",
+                blockedModalTitle: "ஸ்கேன் அனுமதி இல்லை!",
+                blockedModalItemBody: "மன்னிக்கவும் <b>{name}</b>, இன்றைய நாளுக்கான உங்கள் <b>{item} ({limit}/{limit})</b> வரம்பு முடிந்துவிட்டது.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>இனி ஸ்கேன் செய்ய முடியாது!</span>",
+                blockedModalAllBody: "மன்னிக்கவும் <b>{name}</b>, இன்றைய நாளுக்கான உங்கள் அனைத்து டீ மற்றும் ஸ்நாக்ஸ் வரம்புகளும் முடிந்துவிட்டன.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>இன்று இனி ஸ்கேன் செய்ய முடியாது!</span>",
+                itemTea: "டீ (Tea)",
+                itemSnacks: "ஸ்நாக்ஸ் (Snacks)"
+            },
+            en: {
+                brandLocalName: "Priyam Clinic",
+                appSubtitle: "Smart Tea & Snacks QR Token App",
+                switchBtn: "Switch",
+                userCardTitle: "User / Staff",
+                userCardDesc: "Scan Shop QR on your phone for Tea & Snacks",
+                nameInputLabel: "Your Name *",
+                nameInputPlaceholder: "e.g. Saravanan",
+                idInputLabel: "Mobile Number or Staff ID *",
+                idInputPlaceholder: "e.g. 9876543210 or EMP01",
+                userLoginBtn: "Continue as User →",
+                shopCardTitle: "Shopkeeper / Admin",
+                shopCardDesc: "Shop QR, Live Counts & Item Settings",
+                openBtn: "Open",
+                installPwaHint: "📲 Install as Mobile App: Browser Menu (⋮) → \"Add to Home screen\"",
+                welcomeTag: "WELCOME",
+                greetingPrefix: "Hello,",
+                resetMidnightBadge: "Resets: 12:00 AM",
+                tapToScanTitle: "Tap to Scan QR",
+                tapToScanSub: "SCAN SHOP QR CODE",
+                todaysQuotaHeading: "Today's Tokens (Quota)",
+                todaysQuotaDesc: "Scanning is blocked once daily limit is reached",
+                userHistoryHeading: "Your Scans Today",
+                noScansUserMsg: "No scans recorded today",
+                autoResetFooter: "Automatically resets every night at 12:00 AM",
+                dailyLimitLabel: "Daily Limit:",
+                timesUnit: "times",
+                exhaustedTag: "Completed (0 left)",
+                remainingTag: "{n} remaining",
+                usedRatioText: "{used} / {limit} used",
+                dailyRuleSummary: "Daily Limit: {rules} only",
+                statusApproved: "✓ Approved",
+                statusBlocked: "✕ Scan Blocked (Limit Reached)",
+                shopHeaderSub: "Shopkeeper Live Control Panel",
+                lockBtn: "Lock",
+                tabShopQr: "Shop QR",
+                tabLiveCount: "Live Counts",
+                tabSettings: "Settings",
+                shopQrTag: "Official Shop QR Code",
+                shopQrHelpText: "Users scan this QR code on their mobile phones to redeem Tea or Snacks.",
+                fullScreenPrintBtn: "Full Screen / Print",
+                downloadQrBtn: "Download QR",
+                scannedUsersTodayLabel: "Users Scanned Today",
+                peopleUnit: "users",
+                viewLiveLogsBtn: "View Live Counts",
+                todaysSummaryTitle: "Today's Total Summary",
+                exportCsvBtn: "Export CSV",
+                resetTodayBtn: "Reset Today",
+                liveScansHeading: "Live Scans Feed",
+                todaysRecordsTag: "Today's Logs",
+                noScansShopMsg: "No user has scanned yet today",
+                ownerExclusiveTitle: "Shop Owner Only",
+                ownerExclusiveDesc: "New items (e.g., Coffee, Juice, Biscuits) and daily limits added here appear immediately on user screens.",
+                addNewItemTitle: "➕ Add New Item",
+                itemNameField: "Item Name",
+                itemNameFieldPlaceholder: "e.g. Coffee, Juice, Biscuit",
+                itemIconField: "Icon",
+                itemLimitField: "Daily Limit",
+                addItemButton: "+ Add New Item",
+                manageItemsTitle: "Current Items & Daily Limits",
+                cloudSyncTitle: "☁️ 50+ Phones Cloud Sync (Optional)",
+                cloudSyncDesc: "Paste your free Firebase Realtime Database URL to sync all 50+ mobile phones in real time.",
+                saveBtn: "Save",
+                changePinTitle: "🔐 Change Shopkeeper PIN",
+                newPinPlaceholder: "New 4-digit PIN",
+                updateBtn: "Update",
+                scannerModalTitle: "Shop QR Scanner",
+                scannerHintCamera: "Point camera at the Shop QR code",
+                scannerHintSelect: "Choose an item to redeem",
+                cameraInitMsg: "Starting camera... Point directly at the Shop QR code.",
+                cameraFallbackMsg: "Camera unavailable. Use the instant test scan button below.",
+                invalidQrToast: "⚠️ Invalid QR! Please scan the official Priyam Clinic QR.",
+                simulateScanButton: "⚡ Simulate Shop QR Scan",
+                qrMatchedBadge: "✓ PRIYAM CLINIC QR VERIFIED",
+                selectItemHeading: "What would you like to take?",
+                selectItemSub: "Select an available item below",
+                todaysUsedShort: "Today's count:",
+                limitReachedTag: "Limit Reached",
+                chooseBtn: "Select →",
+                cancelBtn: "Cancel",
+                okBtn: "OK",
+                pinModalTitle: "Shopkeeper Security PIN",
+                pinModalDesc: "Restricted to Shop Owner only",
+                defaultPinHint: "Default PIN",
+                wrongPinMsg: "Wrong PIN! Please try again.",
+                unlockBtn: "Unlock",
+                resetConfirmTitle: "Reset Today's Counts?",
+                resetConfirmDesc: "All Tea & Snacks scan counts for today will be reset to 0.",
+                confirmYesBtn: "Yes, Reset",
+                approvedModalTitle: "Token Approved!",
+                approvedModalBody: "<b>{name} ({id})</b> is approved for <b>1 {item}</b>.<br><span class='text-priyam-navy font-extrabold mt-1.5 inline-block'>Remaining today: {rem}</span>",
+                blockedModalTitle: "Scan Not Allowed!",
+                blockedModalItemBody: "Sorry <b>{name}</b>, your daily quota for <b>{item} ({limit}/{limit})</b> is exhausted.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>Further scanning is blocked today!</span>",
+                blockedModalAllBody: "Sorry <b>{name}</b>, all your Tea & Snacks quotas for today are finished.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>Further scanning is blocked today!</span>",
+                itemTea: "Tea",
+                itemSnacks: "Snacks"
+            },
+            te: {
+                brandLocalName: "ప్రియమ్ క్లినిక్",
+                appSubtitle: "స్మార్ట్ టీ & స్నాక్స్ QR టోకెన్ యాప్",
+                switchBtn: "మార్చు",
+                userCardTitle: "వినియోగదారు (User / Staff)",
+                userCardDesc: "మీ మొబైల్‌లో స్కాన్ చేసి టీ/స్నాక్స్ పొందండి",
+                nameInputLabel: "మీ పేరు (Your Name) *",
+                nameInputPlaceholder: "ఉదా: రమేష్ / Ramesh",
+                idInputLabel: "మొబైల్ నంబర్ లేదా Staff ID *",
+                idInputPlaceholder: "ఉదా: 9876543210 లేదా EMP01",
+                userLoginBtn: "వినియోగదారుగా కొనసాగండి →",
+                shopCardTitle: "దుకాణదారు (Shopkeeper)",
+                shopCardDesc: "QR కోడ్, మొత్తం లెక్కలు & వస్తువులు",
+                openBtn: "తెరవండి",
+                installPwaHint: "📲 మొబైల్ యాప్‌గా సేవ్ చేయడానికి: Browser Menu (⋮) → \"Add to Home screen\"",
+                welcomeTag: "స్వాగతం / WELCOME",
+                greetingPrefix: "నమస్కారం,",
+                resetMidnightBadge: "రీసెట్: 12:00 AM",
+                tapToScanTitle: "స్కాన్ చేయడానికి నొక్కండి",
+                tapToScanSub: "షాప్ QR కోడ్ స్కాన్ చేయండి",
+                todaysQuotaHeading: "నేటి టోకెన్లు (Today's Quota)",
+                todaysQuotaDesc: "పరిమితి ముగిసిన తర్వాత మళ్లీ స్కాన్ చేయలేరు",
+                userHistoryHeading: "నేటి మీ స్కాన్‌లు",
+                noScansUserMsg: "ఈరోజు ఇంకా స్కాన్ చేయలేదు",
+                autoResetFooter: "ప్రతిరోజూ అర్ధరాత్రి 12:00 గంటలకు ఆటోమేటిక్‌గా రీసెట్ అవుతుంది",
+                dailyLimitLabel: "రోజువారీ పరిమితి:",
+                timesUnit: "సార్లు",
+                exhaustedTag: "ముగిసింది (0 మిగిలింది)",
+                remainingTag: "{n} మిగిలి ఉంది",
+                usedRatioText: "{used} / {limit} ఉపయోగించబడింది",
+                dailyRuleSummary: "రోజువారీ పరిమితి: {rules} మాత్రమే",
+                statusApproved: "✓ అనుమతించబడింది (Approved)",
+                statusBlocked: "✕ స్కాన్ నిలిపివేయబడింది (Limit Reached)",
+                shopHeaderSub: "దుకాణదారు లైవ్ కంట్రోల్ ప్యానెల్",
+                lockBtn: "లాక్",
+                tabShopQr: "షాప్ QR",
+                tabLiveCount: "లైవ్ లెక్క",
+                tabSettings: "సెట్టింగ్స్",
+                shopQrTag: "అధికారిక షాప్ QR కోడ్",
+                shopQrHelpText: "వినియోగదారులు తమ మొబైల్‌లో ఈ QR కోడ్ స్కాన్ చేసి టీ / స్నాక్స్ పొందుతారు.",
+                fullScreenPrintBtn: "పెద్దది చేయి / Print",
+                downloadQrBtn: "QR డౌన్‌లోడ్",
+                scannedUsersTodayLabel: "ఈరోజు స్కాన్ చేసిన వారు",
+                peopleUnit: "మంది",
+                viewLiveLogsBtn: "లైవ్ లెక్క చూడండి",
+                todaysSummaryTitle: "నేటి మొత్తం లెక్క",
+                exportCsvBtn: "CSV డౌన్‌లోడ్",
+                resetTodayBtn: "నేటి లెక్క రీసెట్",
+                liveScansHeading: "లైవ్ స్కాన్‌లు (Live Scans)",
+                todaysRecordsTag: "నేటి నమోదులు",
+                noScansShopMsg: "ఈరోజు ఇంకా ఎవరూ స్కాన్ చేయలేదు",
+                ownerExclusiveTitle: "షాప్ యజమాని మాత్రమే (Shop Owner Only)",
+                ownerExclusiveDesc: "ఇక్కడ మీరు జోడించే కొత్త వస్తువులు మరియు రోజువారీ పరిమితులు వెంటనే వినియోగదారుల స్క్రీన్‌లో కనిపిస్తాయి.",
+                addNewItemTitle: "➕ కొత్త వస్తువును జోడించండి",
+                itemNameField: "వస్తువు పేరు",
+                itemNameFieldPlaceholder: "ఉదా: కాఫీ, జ్యూస్, బిస్కెట్",
+                itemIconField: "ఐకాన్",
+                itemLimitField: "రోజువారీ పరిమితి",
+                addItemButton: "+ కొత్త వస్తువును జోడించండి",
+                manageItemsTitle: "ప్రస్తుత వస్తువులు & పరిమితులు",
+                cloudSyncTitle: "☁️ 50+ మొబైల్ Cloud Sync (Optional)",
+                cloudSyncDesc: "అన్ని 50+ మొబైల్‌లలో ఒకేసారి డేటా కనెక్ట్ చేయడానికి మీ ఉచిత Firebase Realtime Database URL సేవ్ చేయండి.",
+                saveBtn: "సేవ్",
+                changePinTitle: "🔐 షాప్ PIN మార్చండి",
+                newPinPlaceholder: "కొత్త 4 అంకెల PIN",
+                updateBtn: "మార్చు",
+                scannerModalTitle: "QR స్కానర్",
+                scannerHintCamera: "షాప్ QR కోడ్‌ను కెమెరాకు చూపించండి",
+                scannerHintSelect: "కావలసిన వస్తువును ఎంచుకోండి",
+                cameraInitMsg: "కెమెరా సిద్ధమవుతోంది... షాప్ QR కోడ్‌ను నేరుగా పట్టుకోండి.",
+                cameraFallbackMsg: "కెమెరా అందుబాటులో లేదు. క్రింది టెస్ట్ స్కాన్ బటన్ వాడండి.",
+                invalidQrToast: "⚠️ తప్పు QR కోడ్! ప్రియమ్ క్లినిక్ QR కోడ్ స్కాన్ చేయండి.",
+                simulateScanButton: "⚡ తక్షణ టెస్ట్ స్కాన్ (Simulate QR)",
+                qrMatchedBadge: "✓ PRIYAM CLINIC QR నిర్ధారించబడింది",
+                selectItemHeading: "మీరు ఏమి తీసుకోవాలనుకుంటున్నారు?",
+                selectItemSub: "క్రింది జాబితాలో ఒకదాన్ని ఎంచుకోండి",
+                todaysUsedShort: "నేటి లెక్క:",
+                limitReachedTag: "పరిమితి ముగిసింది",
+                chooseBtn: "ఎంచుకోండి →",
+                cancelBtn: "రద్దు",
+                okBtn: "సరే (OK)",
+                pinModalTitle: "దుకాణదారు భద్రతా PIN",
+                pinModalDesc: "షాప్ యజమాని మాత్రమే లోపలికి వెళ్లగలరు",
+                defaultPinHint: "ప్రారంభ PIN",
+                wrongPinMsg: "తప్పు PIN! మళ్లీ ప్రయత్నించండి.",
+                unlockBtn: "తెరవండి",
+                resetConfirmTitle: "నేటి లెక్కను రీసెట్ చేయాలా?",
+                resetConfirmDesc: "ఈరోజు నమోదైన అన్ని టీ మరియు స్నాక్స్ లెక్కలు 0 అవుతాయి.",
+                confirmYesBtn: "అవును, రీసెట్ చేయి",
+                approvedModalTitle: "అనుమతి ఇవ్వబడింది!",
+                approvedModalBody: "<b>{name} ({id})</b> గారికి <b>1 {item}</b> ఇవ్వడానికి అనుమతించబడింది.<br><span class='text-priyam-navy font-extrabold mt-1.5 inline-block'>ఈరోజు మిగిలినవి: {rem}</span>",
+                blockedModalTitle: "స్కాన్ అనుమతి లేదు!",
+                blockedModalItemBody: "క్షమించండి <b>{name}</b>, ఈరోజు మీ <b>{item} ({limit}/{limit})</b> పరిమితి పూర్తయింది.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>ఈరోజు ఇక స్కాన్ చేయలేరు!</span>",
+                blockedModalAllBody: "క్షమించండి <b>{name}</b>, ఈరోజు మీ అన్ని టీ & స్నాక్స్ పరిమితులు పూర్తయ్యాయి.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>ఈరోజు ఇక స్కాన్ చేయలేరు!</span>",
+                itemTea: "టీ (Tea)",
+                itemSnacks: "స్నాక్స్ (Snacks)"
+            },
+            ml: {
+                brandLocalName: "പ്രിയം ക്ലിനിക്",
+                appSubtitle: "സ്മാർട്ട് ചായ & സ്നാക്സ് QR ടോക്കൺ ആപ്പ്",
+                switchBtn: "മാറ്റുക",
+                userCardTitle: "ഉപയോക്താവ് (User / Staff)",
+                userCardDesc: "ചായയും സ്നാക്സും ലഭിക്കാൻ നിങ്ങളുടെ ഫോണിൽ സ്കാൻ ചെയ്യുക",
+                nameInputLabel: "നിങ്ങളുടെ പേര് *",
+                nameInputPlaceholder: "ഉദാ: അരുൺ / Arun",
+                idInputLabel: "മൊബൈൽ നമ്പർ അല്ലെങ്കിൽ Staff ID *",
+                idInputPlaceholder: "ഉദാ: 9876543210 അല്ലെങ്കിൽ EMP01",
+                userLoginBtn: "ഉപയോക്താവായി തുടരുക →",
+                shopCardTitle: "കടയുടമ (Shopkeeper)",
+                shopCardDesc: "QR കോഡ്, കണക്കുകൾ & വിഭവങ്ങൾ",
+                openBtn: "തുറക്കുക",
+                installPwaHint: "📲 മൊബൈലിൽ ആപ്പ് ആയി വെക്കാൻ: Browser Menu (⋮) → \"Add to Home screen\"",
+                welcomeTag: "സ്വാഗതം / WELCOME",
+                greetingPrefix: "നമസ്കാരം,",
+                resetMidnightBadge: "റീസെറ്റ്: 12:00 AM",
+                tapToScanTitle: "സ്കാൻ ചെയ്യാൻ അമർത്തുക",
+                tapToScanSub: "കടയിലെ QR കോഡ് സ്കാൻ ചെയ്യുക",
+                todaysQuotaHeading: "ഇന്നത്തെ ടോക്കണുകൾ (Quota)",
+                todaysQuotaDesc: "പരിധി കഴിഞ്ഞാൽ വീണ്ടും സ്കാൻ ചെയ്യാൻ കഴിയില്ല",
+                userHistoryHeading: "ഇന്നത്തെ നിങ്ങളുടെ സ്കാനുകൾ",
+                noScansUserMsg: "ഇന്ന് ഇതുവരെ സ്കാൻ ചെയ്തിട്ടില്ല",
+                autoResetFooter: "എല്ലാ ദിവസവും രാത്രി 12:00 മണിക്ക് തനിയെ പുതുക്കപ്പെടും",
+                dailyLimitLabel: "പ്രതിദിന പരിധി:",
+                timesUnit: "തവണ",
+                exhaustedTag: "തീർന്നു (0 ബാക്കി)",
+                remainingTag: "{n} ബാക്കിയുണ്ട്",
+                usedRatioText: "{used} / {limit} ഉപയോഗിച്ചു",
+                dailyRuleSummary: "പ്രതിദിന പരിധി: {rules} മാത്രം",
+                statusApproved: "✓ അനുവദിച്ചു (Approved)",
+                statusBlocked: "✕ സ്കാൻ തടഞ്ഞു (Limit Reached)",
+                shopHeaderSub: "കടയുടമയുടെ ലൈവ് കൺട്രോൾ പാനൽ",
+                lockBtn: "ലോക്ക്",
+                tabShopQr: "ഷോപ്പ് QR",
+                tabLiveCount: "ലൈവ് കണക്ക്",
+                tabSettings: "ക്രമീകരണങ്ങൾ",
+                shopQrTag: "കടയുടെ ഔദ്യോഗിക QR കോഡ്",
+                shopQrHelpText: "ഉപയോക്താക്കൾ അവരുടെ ഫോണിൽ ഈ QR കോഡ് സ്കാൻ ചെയ്ത് ചായ / സ്നാക്സ് നേടുന്നു.",
+                fullScreenPrintBtn: "വലുതാക്കുക / Print",
+                downloadQrBtn: "QR ഡൗൺലോഡ്",
+                scannedUsersTodayLabel: "ഇന്ന് സ്കാൻ ചെയ്തവർ",
+                peopleUnit: "പേർ",
+                viewLiveLogsBtn: "ലൈവ് കണക്ക് കാണുക",
+                todaysSummaryTitle: "ഇന്നത്തെ ആകെ കണക്ക്",
+                exportCsvBtn: "CSV എടുക്കുക",
+                resetTodayBtn: "ഇന്നത്തെ കണക്ക് റീസെറ്റ്",
+                liveScansHeading: "തത്സമയ വരവ് (Live Scans)",
+                todaysRecordsTag: "ഇന്നത്തെ രേഖകൾ",
+                noScansShopMsg: "ഇന്ന് ഇതുവരെ ആരും സ്കാൻ ചെയ്തിട്ടില്ല",
+                ownerExclusiveTitle: "കടയുടമയ്ക്ക് മാത്രം (Shop Owner Only)",
+                ownerExclusiveDesc: "ഇവിടെ ചേർക്കുന്ന പുതിയ വിഭവങ്ങളും പരിധികളും ഉടൻ തന്നെ ഉപയോക്താക്കളുടെ സ്ക്രീനിൽ ദൃശ്യമാകും.",
+                addNewItemTitle: "➕ പുതിയ വിഭവം ചേർക്കുക",
+                itemNameField: "വിഭവത്തിന്റെ പേര്",
+                itemNameFieldPlaceholder: "ഉദാ: കാപ്പി, ജ്യൂസ്, ബിസ്കറ്റ്",
+                itemIconField: "ഐക്കൺ",
+                itemLimitField: "പ്രതിദിന പരിധി",
+                addItemButton: "+ പുതിയ വിഭവം ചേർക്കുക",
+                manageItemsTitle: "നിലവിലുള്ള വിഭവങ്ങളും പരിധികളും",
+                cloudSyncTitle: "☁️ 50+ മൊബൈൽ Cloud Sync (Optional)",
+                cloudSyncDesc: "എല്ലാ 50+ ഫോണുകളിലും തത്സമയം ഡാറ്റ ബന്ധിപ്പിക്കാൻ നിങ്ങളുടെ Firebase Realtime Database URL നൽകുക.",
+                saveBtn: "സേവ്",
+                changePinTitle: "🔐 ഷോപ്പ് PIN മാറ്റുക",
+                newPinPlaceholder: "പുതിയ 4 അക്ക PIN",
+                updateBtn: "മാറ്റുക",
+                scannerModalTitle: "QR സ്കാനർ",
+                scannerHintCamera: "കടയിലെ QR കോഡ് ക്യാമറയിൽ കാണിക്കുക",
+                scannerHintSelect: "ആവശ്യമുള്ള വിഭവം തിരഞ്ഞെടുക്കുക",
+                cameraInitMsg: "ക്യാമറ തയ്യാറാകുന്നു... കടയിലെ QR കോഡിന് നേരെ പിടിക്കുക.",
+                cameraFallbackMsg: "ക്യാമറ ലഭ്യമല്ല. താഴെയുള്ള ടെസ്റ്റ് ബട്ടൺ ഉപയോഗിക്കാം.",
+                invalidQrToast: "⚠️ തെറ്റായ QR കോഡ്! പ്രിയം ക്ലിനിക് QR കോഡ് സ്കാൻ ചെയ്യുക.",
+                simulateScanButton: "⚡ ടെസ്റ്റ് സ്കാൻ (Simulate QR)",
+                qrMatchedBadge: "✓ PRIYAM CLINIC QR സ്ഥിരീകരിച്ചു",
+                selectItemHeading: "എന്താണ് എടുക്കാൻ ആഗ്രഹിക്കുന്നത്?",
+                selectItemSub: "താഴെ കൊടുത്തിരിക്കുന്നവയിൽ ഒന്ന് തിരഞ്ഞെടുക്കുക",
+                todaysUsedShort: "ഇന്നത്തെ കണക്ക്:",
+                limitReachedTag: "പരിധി തീർന്നു",
+                chooseBtn: "തിരഞ്ഞെടുക്കുക →",
+                cancelBtn: "റദ്ദാക്കുക",
+                okBtn: "ശരി (OK)",
+                pinModalTitle: "കടയുടമയുടെ സുരക്ഷാ PIN",
+                pinModalDesc: "കടയുടമയ്ക്ക് മാത്രമേ പ്രവേശനമുള്ളൂ",
+                defaultPinHint: "ആദ്യ PIN",
+                wrongPinMsg: "തെറ്റായ PIN! വീണ്ടും ശ്രമിക്കുക.",
+                unlockBtn: "തുറക്കുക",
+                resetConfirmTitle: "ഇന്നത്തെ കണക്ക് റീസെറ്റ് ചെയ്യണോ?",
+                resetConfirmDesc: "ഇന്നത്തെ എല്ലാ ചായ & സ്നാക്സ് കണക്കുകളും 0 ആകും.",
+                confirmYesBtn: "അതെ, റീസെറ്റ് ചെയ്യുക",
+                approvedModalTitle: "അനുമതി നൽകി!",
+                approvedModalBody: "<b>{name} ({id})</b> എന്നിവർക്ക് <b>1 {item}</b> നൽകാൻ അനുമതി നൽകിയിരിക്കുന്നു.<br><span class='text-priyam-navy font-extrabold mt-1.5 inline-block'>ഇന്ന് ബാക്കിയുള്ളത്: {rem}</span>",
+                blockedModalTitle: "സ്കാൻ അനുവദനീയമല്ല!",
+                blockedModalItemBody: "ക്ഷമിക്കണം <b>{name}</b>, ഇന്നത്തെ നിങ്ങളുടെ <b>{item} ({limit}/{limit})</b> പരിധി കഴിഞ്ഞിരിക്കുന്നു.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>ഇന്ന് ഇനി സ്കാൻ ചെയ്യാൻ കഴിയില്ല!</span>",
+                blockedModalAllBody: "ക്ഷമിക്കണം <b>{name}</b>, ഇന്നത്തെ നിങ്ങളുടെ എല്ലാ ചായ & സ്നാക്സ് പരിധികളും കഴിഞ്ഞിരിക്കുന്നു.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>ഇന്ന് ഇനി സ്കാൻ ചെയ്യാൻ കഴിയില്ല!</span>",
+                itemTea: "ചായ (Tea)",
+                itemSnacks: "സ്നാക്സ് (Snacks)"
+            },
+            kn: {
+                brandLocalName: "ಪ್ರಿಯಂ ಕ್ಲಿನಿಕ್",
+                appSubtitle: "ಸ್ಮಾರ್ಟ್ ಟೀ & ಸ್ನ್ಯಾಕ್ಸ್ QR ಟೋಕನ್ ಆಪ್",
+                switchBtn: "ಬದಲಿಸಿ",
+                userCardTitle: "ಬಳಕೆದಾರರು (User / Staff)",
+                userCardDesc: "ನಿಮ್ಮ ಮೊಬೈಲ್‌ನಲ್ಲಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಟೀ/ಸ್ನ್ಯಾಕ್ಸ್ ಪಡೆಯಿರಿ",
+                nameInputLabel: "ನಿಮ್ಮ ಹೆಸರು *",
+                nameInputPlaceholder: "ಉದಾ: ಕಿರಣ್ / Kiran",
+                idInputLabel: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ Staff ID *",
+                idInputPlaceholder: "ಉದಾ: 9876543210 ಅಥವಾ EMP01",
+                userLoginBtn: "ಬಳಕೆದಾರರಾಗಿ ಮುಂದುವರಿಯಿರಿ →",
+                shopCardTitle: "ಅಂಗಡಿಯವರು (Shopkeeper)",
+                shopCardDesc: "QR ಕೋಡ್, ಒಟ್ಟು ಲೆಕ್ಕ & ವಸ್ತುಗಳು",
+                openBtn: "ತೆರೆಯಿರಿ",
+                installPwaHint: "📲 ಮೊಬೈಲ್ ಆಪ್‌ನಂತೆ ಇರಿಸಲು: Browser Menu (⋮) → \"Add to Home screen\"",
+                welcomeTag: "ಸ್ವಾಗತ / WELCOME",
+                greetingPrefix: "ನಮಸ್ಕಾರ,",
+                resetMidnightBadge: "ರೀಸೆಟ್: 12:00 AM",
+                tapToScanTitle: "ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಒತ್ತಿರಿ",
+                tapToScanSub: "ಅಂಗಡಿಯ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+                todaysQuotaHeading: "ಇಂದಿನ ಟೋಕನ್‌ಗಳು (Quota)",
+                todaysQuotaDesc: "ಮಿತಿ ಮುಗಿದ ನಂತರ ಮತ್ತೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ",
+                userHistoryHeading: "ಇಂದಿನ ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್‌ಗಳು",
+                noScansUserMsg: "ಇಂದು ಇದುವರೆಗೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿಲ್ಲ",
+                autoResetFooter: "ಪ್ರತಿದಿನ ಮಧ್ಯರಾತ್ರಿ 12:00 ಗಂಟೆಗೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮರುಹೊಂದಿಸಲಾಗುತ್ತದೆ",
+                dailyLimitLabel: "ದೈನಂದಿನ ಮಿತಿ:",
+                timesUnit: "ಬಾರಿ",
+                exhaustedTag: "ಮುಗಿದಿದೆ (0 ಬಾಕಿ)",
+                remainingTag: "{n} ಬಾಕಿ ಇದೆ",
+                usedRatioText: "{used} / {limit} ಬಳಸಲಾಗಿದೆ",
+                dailyRuleSummary: "ದೈನಂದಿನ ಮಿತಿ: {rules} ಮಾತ್ರ",
+                statusApproved: "✓ ಅನುಮತಿಸಲಾಗಿದೆ (Approved)",
+                statusBlocked: "✕ ಸ್ಕ್ಯಾನ್ ತಡೆಯಲಾಗಿದೆ (Limit Reached)",
+                shopHeaderSub: "ಅಂಗಡಿಯವರ ನೇರ ನಿಯಂತ್ರಣ ಕೊಠಡಿ",
+                lockBtn: "ಲಾಕ್",
+                tabShopQr: "ಅಂಗಡಿ QR",
+                tabLiveCount: "ನೇರ ಲೆಕ್ಕ",
+                tabSettings: "ಸೆಟ್ಟಿಂಗ್ಸ್",
+                shopQrTag: "ಅಂಗಡಿಯ ಅಧಿಕೃತ QR ಕೋಡ್",
+                shopQrHelpText: "ಬಳಕೆದಾರರು ತಮ್ಮ ಮೊಬೈಲ್‌ನಲ್ಲಿ ಈ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಟೀ / ಸ್ನ್ಯಾಕ್ಸ್ ಪಡೆಯುತ್ತಾರೆ.",
+                fullScreenPrintBtn: "ದೊಡ್ಡದಾಗಿಸಿ / Print",
+                downloadQrBtn: "QR ಡೌನ್‌ಲೋಡ್",
+                scannedUsersTodayLabel: "ಇಂದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದವರು",
+                peopleUnit: "ಜನರು",
+                viewLiveLogsBtn: "ನೇರ ಲೆಕ್ಕ ನೋಡಿ",
+                todaysSummaryTitle: "ಇಂದಿನ ಒಟ್ಟು ಲೆಕ್ಕ",
+                exportCsvBtn: "CSV ಡೌನ್‌ಲೋಡ್",
+                resetTodayBtn: "ಇಂದಿನ ಲೆಕ್ಕ ರೀಸೆಟ್",
+                liveScansHeading: "ನೇರ ಭೇಟಿ (Live Scans)",
+                todaysRecordsTag: "ಇಂದಿನ ದಾಖಲೆಗಳು",
+                noScansShopMsg: "ಇಂದು ಇದುವರೆಗೆ ಯಾರೂ ಸ್ಕ್ಯಾನ್ ಮಾಡಿಲ್ಲ",
+                ownerExclusiveTitle: "ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ (Shop Owner Only)",
+                ownerExclusiveDesc: "ಇಲ್ಲಿ ನೀವು ಸೇರಿಸುವ ಹೊಸ ವಸ್ತುಗಳು ಮತ್ತು ದೈನಂದಿನ ಮಿತಿಗಳು ತಕ್ಷಣವೇ ಬಳಕೆದಾರರ ಪರದೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+                addNewItemTitle: "➕ ಹೊಸ ವಸ್ತು ಸೇರಿಸಿ",
+                itemNameField: "ವಸ್ತುವಿನ ಹೆಸರು",
+                itemNameFieldPlaceholder: "ಉದಾ: ಕಾಫಿ, ಜ್ಯೂಸ್, ಬಿಸ್ಕೆಟ್",
+                itemIconField: "ಐಕಾನ್",
+                itemLimitField: "ದೈನಂದಿನ ಮಿತಿ",
+                addItemButton: "+ ಹೊಸ ವಸ್ತು ಸೇರಿಸಿ",
+                manageItemsTitle: "ಪ್ರಸ್ತುತ ವಸ್ತುಗಳು & ಮಿತಿಗಳು",
+                cloudSyncTitle: "☁️ 50+ ಮೊಬೈಲ್ Cloud Sync (Optional)",
+                cloudSyncDesc: "ಎಲ್ಲಾ 50+ ಮೊಬೈಲ್‌ಗಳಲ್ಲಿ ಒಂದೇ ಸಮಯಕ್ಕೆ ಡೇಟಾ ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ ಉಚಿತ Firebase Realtime Database URL ಉಳಿಸಿ.",
+                saveBtn: "ಉಳಿಸಿ",
+                changePinTitle: "🔐 ಅಂಗಡಿ PIN ಬದಲಿಸಿ",
+                newPinPlaceholder: "ಹೊಸ 4 ಅಂಕಿಯ PIN",
+                updateBtn: "ಬದಲಿಸಿ",
+                scannerModalTitle: "QR ಸ್ಕ್ಯಾನರ್",
+                scannerHintCamera: "ಅಂಗಡಿಯ QR ಕೋಡ್ ಅನ್ನು ಕ್ಯಾಮೆರಾಗೆ ತೋರಿಸಿ",
+                scannerHintSelect: "ಬೇಕಾದ ವಸ್ತುವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+                cameraInitMsg: "ಕ್ಯಾಮೆರಾ ಸಿದ್ಧವಾಗುತ್ತಿದೆ... ಅಂಗಡಿಯ QR ಕೋಡ್‌ಗೆ ನೇರವಾಗಿ ಹಿಡಿಯಿರಿ.",
+                cameraFallbackMsg: "ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ. ಕೆಳಗಿನ ಪರೀಕ್ಷಾ ಬಟನ್ ಬಳಸಿ.",
+                invalidQrToast: "⚠️ ತಪ್ಪಾದ QR ಕೋಡ್! ಪ್ರಿಯಂ ಕ್ಲಿನಿಕ್ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
+                simulateScanButton: "⚡ ಪರೀಕ್ಷಾ ಸ್ಕ್ಯಾನ್ (Simulate QR)",
+                qrMatchedBadge: "✓ PRIYAM CLINIC QR ದೃಢೀಕರಿಸಲಾಗಿದೆ",
+                selectItemHeading: "ನೀವು ಏನನ್ನು ಪಡೆಯಲು ಬಯಸುತ್ತೀರಿ?",
+                selectItemSub: "ಕೆಳಗಿನ ಪಟ್ಟಿಯಲ್ಲಿ ಒಂದನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+                todaysUsedShort: "ಇಂದಿನ ಲೆಕ್ಕ:",
+                limitReachedTag: "ಮಿತಿ ಮುಗಿದಿದೆ",
+                chooseBtn: "ಆಯ್ಕೆಮಾಡಿ →",
+                cancelBtn: "ರದ್ದುಮಾಡಿ",
+                okBtn: "ಸರಿ (OK)",
+                pinModalTitle: "ಅಂಗಡಿಯವರ ಭದ್ರತಾ PIN",
+                pinModalDesc: "ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ ಪ್ರವೇಶವಿದೆ",
+                defaultPinHint: "ಆರಂಭಿಕ PIN",
+                wrongPinMsg: "ತಪ್ಪಾದ PIN! ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+                unlockBtn: "ತೆರೆಯಿರಿ",
+                resetConfirmTitle: "ಇಂದಿನ ಲೆಕ್ಕವನ್ನು ರೀಸೆಟ್ ಮಾಡಬೇಕೆ?",
+                resetConfirmDesc: "ಇಂದಿನ ಎಲ್ಲಾ ಟೀ ಮತ್ತು ಸ್ನ್ಯಾಕ್ಸ್ ಲೆಕ್ಕಗಳು 0 ಆಗುತ್ತವೆ.",
+                confirmYesBtn: "ಹೌದು, ರೀಸೆಟ್ ಮಾಡಿ",
+                approvedModalTitle: "ಅನುಮತಿ ನೀಡಲಾಗಿದೆ!",
+                approvedModalBody: "<b>{name} ({id})</b> ಅವರಿಗೆ <b>1 {item}</b> ನೀಡಲು ಅನುಮತಿಸಲಾಗಿದೆ.<br><span class='text-priyam-navy font-extrabold mt-1.5 inline-block'>ಇಂದು ಬಾಕಿ ಇರುವುದು: {rem}</span>",
+                blockedModalTitle: "ಸ್ಕ್ಯಾನ್ ಅನುಮತಿ ಇಲ್ಲ!",
+                blockedModalItemBody: "ಕ್ಷಮಿಸಿ <b>{name}</b>, ಇಂದಿನ ನಿಮ್ಮ <b>{item} ({limit}/{limit})</b> ಮಿತಿ ಮುಗಿದಿದೆ.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>ಇಂದು ಇನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ!</span>",
+                blockedModalAllBody: "ಕ್ಷಮಿಸಿ <b>{name}</b>, ಇಂದಿನ ನಿಮ್ಮ ಎಲ್ಲಾ ಟೀ & ಸ್ನ್ಯಾಕ್ಸ್ ಮಿತಿಗಳು ಮುಗಿದಿವೆ.<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>ಇಂದು ಇನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ!</span>",
+                itemTea: "ಟೀ (Tea)",
+                itemSnacks: "ಸ್ನ್ಯಾಕ್ಸ್ (Snacks)"
+            },
+            hi: {
+                brandLocalName: "प्रियम क्लिनिक",
+                appSubtitle: "स्मार्ट चाय और स्नैक्स QR टोकन ऐप",
+                switchBtn: "बदलें",
+                userCardTitle: "उपयोगकर्ता (User / Staff)",
+                userCardDesc: "चाय और स्नैक्स लेने के लिए अपने फोन से स्कैन करें",
+                nameInputLabel: "आपका नाम *",
+                nameInputPlaceholder: "उदा: राहुल / Rahul",
+                idInputLabel: "मोबाइल नंबर या Staff ID *",
+                idInputPlaceholder: "उदा: 9876543210 या EMP01",
+                userLoginBtn: "उपयोगकर्ता के रूप में आगे बढ़ें →",
+                shopCardTitle: "दुकानदार (Shopkeeper)",
+                shopCardDesc: "QR कोड, कुल हिसाब और आइटम",
+                openBtn: "खोलें",
+                installPwaHint: "📲 मोबाइल ऐप की तरह सेव करें: Browser Menu (⋮) → \"Add to Home screen\"",
+                welcomeTag: "स्वागत है / WELCOME",
+                greetingPrefix: "नमस्ते,",
+                resetMidnightBadge: "रीसेट: 12:00 AM",
+                tapToScanTitle: "स्कैन करने के लिए दबाएं",
+                tapToScanSub: "दुकान का QR कोड स्कैन करें",
+                todaysQuotaHeading: "आज के टोकन (Today's Quota)",
+                todaysQuotaDesc: "दैनिक सीमा पूरी होने के बाद दोबारा स्कैन नहीं होगा",
+                userHistoryHeading: "आज के आपके स्कैन",
+                noScansUserMsg: "आज अभी तक कोई स्कैन नहीं किया गया",
+                autoResetFooter: "हर रात 12:00 बजे अपने आप रीसेट हो जाएगा",
+                dailyLimitLabel: "दैनिक सीमा:",
+                timesUnit: "बार",
+                exhaustedTag: "पूरा हुआ (0 शेष)",
+                remainingTag: "{n} शेष है",
+                usedRatioText: "{used} / {limit} उपयोग किया गया",
+                dailyRuleSummary: "दैनिक सीमा: केवल {rules}",
+                statusApproved: "✓ स्वीकृत (Approved)",
+                statusBlocked: "✕ स्कैन रोका गया (Limit Reached)",
+                shopHeaderSub: "दुकानदार लाइव कंट्रोल पैनल",
+                lockBtn: "लॉक",
+                tabShopQr: "दुकान QR",
+                tabLiveCount: "लाइव हिसाब",
+                tabSettings: "सेटिंग्स",
+                shopQrTag: "दुकान का आधिकारिक QR कोड",
+                shopQrHelpText: "उपयोगकर्ता अपने मोबाइल से इस QR कोड को स्कैन करके चाय / स्नैक्स प्राप्त करते हैं।",
+                fullScreenPrintBtn: "बड़ा करें / Print",
+                downloadQrBtn: "QR डाउनलोड",
+                scannedUsersTodayLabel: "आज स्कैन करने वाले लोग",
+                peopleUnit: "लोग",
+                viewLiveLogsBtn: "लाइव हिसाब देखें",
+                todaysSummaryTitle: "आज का कुल हिसाब",
+                exportCsvBtn: "CSV डाउनलोड",
+                resetTodayBtn: "आज का हिसाब रीसेट",
+                liveScansHeading: "लाइव स्कैन (Live Scans)",
+                todaysRecordsTag: "आज का रिकॉर्ड",
+                noScansShopMsg: "आज अभी तक किसी ने स्कैन नहीं किया है",
+                ownerExclusiveTitle: "केवल दुकान मालिक के लिए (Shop Owner Only)",
+                ownerExclusiveDesc: "यहाँ जोड़े गए नए आइटम और दैनिक सीमाएं तुरंत सभी उपयोगकर्ताओं के मोबाइल पर दिखाई देंगी।",
+                addNewItemTitle: "➕ नया आइटम जोड़ें",
+                itemNameField: "आइटम का नाम",
+                itemNameFieldPlaceholder: "उदा: कॉफी, जूस, बिस्किट",
+                itemIconField: "आइकन",
+                itemLimitField: "दैनिक सीमा",
+                addItemButton: "+ नया आइटम जोड़ें",
+                manageItemsTitle: "वर्तमान आइटम और सीमाएं",
+                cloudSyncTitle: "☁️ 50+ मोबाइल Cloud Sync (Optional)",
+                cloudSyncDesc: "सभी 50+ मोबाइल पर एक साथ डेटा जोड़ने के लिए अपना मुफ्त Firebase Realtime Database URL सेव करें।",
+                saveBtn: "सेव",
+                changePinTitle: "🔐 दुकानदार PIN बदलें",
+                newPinPlaceholder: "नया 4 अंकों का PIN",
+                updateBtn: "बदलें",
+                scannerModalTitle: "QR स्कैनर",
+                scannerHintCamera: "दुकान का QR कोड कैमरे के सामने रखें",
+                scannerHintSelect: "आइटम चुनें",
+                cameraInitMsg: "कैमरा शुरू हो रहा है... दुकान के QR कोड पर सीधा रखें।",
+                cameraFallbackMsg: "कैमरा उपलब्ध नहीं है। नीचे दिए गए टेस्ट बटन का उपयोग करें।",
+                invalidQrToast: "⚠️ गलत QR कोड! प्रियम क्लिनिक का QR कोड स्कैन करें।",
+                simulateScanButton: "⚡ टेस्ट स्कैन करें (Simulate QR)",
+                qrMatchedBadge: "✓ PRIYAM CLINIC QR सत्यापित",
+                selectItemHeading: "आप क्या लेना चाहते हैं?",
+                selectItemSub: "नीचे दी गई सूची में से चुनें",
+                todaysUsedShort: "आज का हिसाब:",
+                limitReachedTag: "सीमा समाप्त",
+                chooseBtn: "चुनें →",
+                cancelBtn: "रद्द करें",
+                okBtn: "ठीक है (OK)",
+                pinModalTitle: "दुकानदार सुरक्षा PIN",
+                pinModalDesc: "केवल दुकान मालिक ही अंदर जा सकते हैं",
+                defaultPinHint: "डिफ़ॉल्ट PIN",
+                wrongPinMsg: "गलत PIN! कृपया पुनः प्रयास करें।",
+                unlockBtn: "खोलें",
+                resetConfirmTitle: "आज का हिसाब रीसेट करें?",
+                resetConfirmDesc: "आज के सभी चाय और स्नैक्स के आंकड़े 0 हो जाएंगे।",
+                confirmYesBtn: "हाँ, रीसेट करें",
+                approvedModalTitle: "अनुमति मिल गई!",
+                approvedModalBody: "<b>{name} ({id})</b> को <b>1 {item}</b> देने की अनुमति दी गई है।<br><span class='text-priyam-navy font-extrabold mt-1.5 inline-block'>आज शेष: {rem}</span>",
+                blockedModalTitle: "स्कैन की अनुमति नहीं है!",
+                blockedModalItemBody: "क्षमा करें <b>{name}</b>, आज के लिए आपकी <b>{item} ({limit}/{limit})</b> की सीमा समाप्त हो गई है।<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>आज अब स्कैन नहीं कर सकते!</span>",
+                blockedModalAllBody: "क्षमा करें <b>{name}</b>, आज के लिए आपकी सभी चाय और स्नैक्स की सीमाएं पूरी हो गई हैं।<br><span class='text-rose-600 font-extrabold mt-1.5 inline-block'>आज अब स्कैन नहीं कर सकते!</span>",
+                itemTea: "चाय (Tea)",
+                itemSnacks: "स्नैक्स (Snacks)"
+            }
+        };
+
+        // =========================================================================
+        // 2. PERSISTENT STATE + BROADCASTCHANNEL + OPTIONAL FIREBASE REALTIME DB
+        // =========================================================================
+        const SHOP_QR_SECRET = "PRIYAM_CLINIC_SHOP_QR_OFFICIAL";
+        const KEYS = {
+            LANG: "priyam_pwa_lang_v2",
+            ROLE: "priyam_pwa_role_v2",
+            USER: "priyam_pwa_user_v2",
+            DB: "priyam_pwa_store_v2",
+            CLOUD_URL: "priyam_pwa_cloud_url_v2"
+        };
+
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        const DEFAULT_STORE = {
+            pin: "1234",
+            items: [
+                { id: "tea", name: "Tea", icon: "☕", limit: 2, active: true },
+                { id: "snacks", name: "Snacks", icon: "🥟", limit: 1, active: true }
+            ],
+            usageByDate: {}, // { "YYYY-MM-DD": { "USER_ID": { tea: 1, snacks: 0 } } }
+            logsByDate: {}   // { "YYYY-MM-DD": [ { userId, userName, itemId, itemName, itemIcon, status, time, ts } ] }
+        };
+
+        let currentLang = localStorage.getItem(KEYS.LANG) || "ta";
+        if (!I18N[currentLang]) currentLang = "ta";
+
+        let activeRole = localStorage.getItem(KEYS.ROLE) || null;
+        let currentUser = null;
+        try {
+            const rawUser = localStorage.getItem(KEYS.USER);
+            if (rawUser) currentUser = JSON.parse(rawUser);
+        } catch (e) {}
+
+        let appStore = loadStoreFromLocal();
+        let cloudDbUrl = (localStorage.getItem(KEYS.CLOUD_URL) || "").replace(/\/+$/, "");
+        let syncChannel = null;
+        let cameraScanner = null;
+        let shopQrRendered = false;
+
+        try {
+            syncChannel = new BroadcastChannel("priyam_clinic_realtime_channel");
+            syncChannel.onmessage = (event) => {
+                if (event.data && event.data.type === "STORE_UPDATED") {
+                    appStore = loadStoreFromLocal();
+                    renderActiveView();
+                }
+            };
+        } catch (e) {}
+
+        function loadStoreFromLocal() {
+            try {
+                const saved = localStorage.getItem(KEYS.DB);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    return {
+                        pin: parsed.pin || "1234",
+                        items: Array.isArray(parsed.items) && parsed.items.length ? parsed.items : DEFAULT_STORE.items,
+                        usageByDate: parsed.usageByDate || {},
+                        logsByDate: parsed.logsByDate || {}
+                    };
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_STORE));
+        }
+
+        async function persistStore(updatedStore) {
+            appStore = updatedStore;
+            localStorage.setItem(KEYS.DB, JSON.stringify(appStore));
+            if (syncChannel) {
+                syncChannel.postMessage({ type: "STORE_UPDATED" });
+            }
+            if (cloudDbUrl) {
+                try {
+                    await fetch(`${cloudDbUrl}/priyam_clinic_data.json`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(appStore)
+                    });
+                } catch (err) {
+                    console.warn("Cloud sync push failed:", err);
+                }
+            }
+        }
+
+        async function pullFromCloudIfConfigured() {
+            if (!cloudDbUrl) return;
+            try {
+                const res = await fetch(`${cloudDbUrl}/priyam_clinic_data.json`);
+                if (res.ok) {
+                    const remoteData = await res.json();
+                    if (remoteData && remoteData.items) {
+                        appStore = {
+                            pin: remoteData.pin || "1234",
+                            items: remoteData.items,
+                            usageByDate: remoteData.usageByDate || {},
+                            logsByDate: remoteData.logsByDate || {}
+                        };
+                        localStorage.setItem(KEYS.DB, JSON.stringify(appStore));
+                        renderActiveView();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // Poll cloud every 3.5 seconds if Cloud URL is configured for multi-phone live sync
+        setInterval(() => {
+            if (cloudDbUrl) pullFromCloudIfConfigured();
+        }, 3500);
+
+        window.addEventListener("storage", (e) => {
+            if (e.key === KEYS.DB) {
+                appStore = loadStoreFromLocal();
+                renderActiveView();
+            }
+        });
+
+        // =========================================================================
+        // 3. TRANSLATION HELPERS
+        // =========================================================================
+        function t(key, vars = {}) {
+            const pack = I18N[currentLang] || I18N.ta;
+            let text = pack[key] || I18N.en[key] || key;
+            Object.keys(vars).forEach(k => {
+                text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), vars[k]);
+            });
+            return text;
+        }
+
+        function getItemDisplayName(item) {
+            if (!item) return "";
+            if (item.id === "tea") return t("itemTea");
+            if (item.id === "snacks") return t("itemSnacks");
+            return item.name;
+        }
+
+        window.setAppLanguage = function (lang) {
+            if (!I18N[lang]) return;
+            currentLang = lang;
+            localStorage.setItem(KEYS.LANG, lang);
+            document.documentElement.lang = lang;
+            applyTranslations();
+            renderActiveView();
+        };
+
+        function applyTranslations() {
+            const sel = document.getElementById("languageSelect");
+            if (sel) sel.value = currentLang;
+
+            document.querySelectorAll(".lang-pill-btn").forEach(btn => {
+                const code = btn.getAttribute("data-lang-btn");
+                if (code === currentLang) {
+                    btn.className = "lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold border bg-priyam-navy text-white border-priyam-navy shadow-xs transition";
+                } else {
+                    btn.className = "lang-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border bg-white text-slate-600 border-sky-200 hover:bg-sky-50 transition";
+                }
+            });
+
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                el.textContent = t(el.getAttribute("data-i18n"));
+            });
+
+            document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+                el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+            });
+        }
+
+        // =========================================================================
+        // 4. NAVIGATION & ROLE AUTHENTICATION
+        // =========================================================================
+        function showOnlyScreen(screenId) {
+            document.getElementById("roleLoginScreen").classList.add("hidden");
+            document.getElementById("userDashboardScreen").classList.add("hidden");
+            document.getElementById("shopDashboardScreen").classList.add("hidden");
+
+            document.getElementById(screenId).classList.remove("hidden");
+
+            const switchBtn = document.getElementById("topSwitchRoleBtn");
+            if (screenId === "roleLoginScreen") {
+                switchBtn.classList.add("hidden");
+            } else {
+                switchBtn.classList.remove("hidden");
+            }
+        }
+
+        function renderActiveView() {
+            if (activeRole === "user" && currentUser) {
+                showOnlyScreen("userDashboardScreen");
+                renderUserDashboard();
+            } else if (activeRole === "shop") {
+                showOnlyScreen("shopDashboardScreen");
+                ensureShopQrGenerated();
+                renderShopDashboard();
+            } else {
+                showOnlyScreen("roleLoginScreen");
+            }
+        }
+
+        window.switchRoleScreen = function () {
+            activeRole = null;
+            localStorage.removeItem(KEYS.ROLE);
+            showOnlyScreen("roleLoginScreen");
+        };
+
+        window.handleUserLogin = function () {
+            const nameVal = document.getElementById("inputUserName").value.trim();
+            const phoneVal = document.getElementById("inputUserPhone").value.trim().toUpperCase();
+
+            if (!nameVal || !phoneVal) {
+                showToast(`${t("nameInputLabel")} & ${t("idInputLabel")}`);
+                return;
+            }
+
+            const cleanId = phoneVal.replace(/[^A-Z0-9_-]/g, "");
+            if (!cleanId) {
+                showToast(t("idInputPlaceholder"));
+                return;
+            }
+
+            currentUser = { userId: cleanId, name: nameVal };
+            activeRole = "user";
+            localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
+            localStorage.setItem(KEYS.ROLE, "user");
+
+            renderActiveView();
+            showToast(`${t("greetingPrefix")} ${nameVal}! 🎉`);
+        };
+
+        window.openPinModal = function () {
+            document.getElementById("pinAuthInput").value = "";
+            document.getElementById("pinAuthError").classList.add("hidden");
+            document.getElementById("pinAuthModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("pinAuthInput").focus(), 80);
+        };
+
+        window.closePinModal = function () {
+            document.getElementById("pinAuthModal").classList.add("hidden");
+        };
+
+        window.verifyShopPin = function () {
+            const entered = document.getElementById("pinAuthInput").value.trim();
+            if (entered === (appStore.pin || "1234")) {
+                closePinModal();
+                activeRole = "shop";
+                localStorage.setItem(KEYS.ROLE, "shop");
+                renderActiveView();
+            } else {
+                document.getElementById("pinAuthError").classList.remove("hidden");
+                playFeedbackSound("error");
+            }
+        };
+
+        window.lockShopScreen = function () {
+            switchRoleScreen();
+        };
+
+        // =========================================================================
+        // 5. USER APP DASHBOARD & STRICT DAILY QUOTA ENFORCEMENT
+        // =========================================================================
+        function renderUserDashboard() {
+            if (!currentUser) return;
+            const todayKey = getTodayKey();
+            const todayUsageAll = appStore.usageByDate[todayKey] || {};
+            const myUsage = todayUsageAll[currentUser.userId] || {};
+            const activeItems = appStore.items.filter(i => i.active);
+
+            document.getElementById("userBadgeId").textContent = `ID: ${currentUser.userId}`;
+            document.getElementById("userWelcomeName").textContent = `${t("greetingPrefix")} ${currentUser.name}`;
+
+            const quotaListEl = document.getElementById("userQuotaCardsList");
+            quotaListEl.innerHTML = "";
+
+            let hasAnyRemaining = false;
+
+            activeItems.forEach(item => {
+                const used = myUsage[item.id] || 0;
+                const remaining = Math.max(0, item.limit - used);
+                const exhausted = remaining === 0;
+                if (!exhausted) hasAnyRemaining = true;
+
+                const pct = Math.min(100, Math.round((used / item.limit) * 100));
+                const itemName = getItemDisplayName(item);
+
+                const card = document.createElement("div");
+                card.className = `bg-white rounded-2xl p-4 shadow-xs border transition ${
+                    exhausted ? "border-rose-200 bg-rose-50/40" : "border-sky-100"
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl ${exhausted ? "bg-rose-100" : "bg-priyam-sky"} flex items-center justify-center text-xl">
+                                ${item.icon}
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-extrabold text-slate-800">${itemName}</h4>
+                                <p class="text-[11px] font-semibold text-slate-400">${t("dailyLimitLabel")} ${item.limit} ${t("timesUnit")}</p>
+                            </div>
+                        </div>
+                        <div>
+                            ${exhausted
+                                ? `<span class="inline-block px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold">${t("exhaustedTag")}</span>`
+                                : `<span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">${t("remainingTag", { n: remaining })}</span>`
+                            }
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                        <span class="${exhausted ? "text-rose-600" : "text-priyam-navy"}">${t("usedRatioText", { used, limit: item.limit })}</span>
+                        <span class="text-slate-400 text-[11px]">${pct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-500 ${
+                            exhausted ? "bg-rose-500" : "bg-gradient-to-r from-priyam-navy to-priyam-cyan"
+                        }" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                quotaListEl.appendChild(card);
+            });
+
+            const ruleText = activeItems.map(i => `${i.limit} ${getItemDisplayName(i)}`).join(" + ");
+            document.getElementById("userDailyRuleFooter").textContent = t("dailyRuleSummary", { rules: ruleText });
+
+            const scanBtn = document.getElementById("userTapScanBtn");
+            if (activeItems.length > 0 && !hasAnyRemaining) {
+                scanBtn.classList.remove("btn-scan-glow", "from-priyam-navy", "via-priyam-blue", "to-priyam-cyan");
+                scanBtn.classList.add("bg-slate-400");
+            } else {
+                scanBtn.classList.add("btn-scan-glow", "from-priyam-navy", "via-priyam-blue", "to-priyam-cyan");
+                scanBtn.classList.remove("bg-slate-400");
+            }
+
+            // Render user's personal today logs
+            const allLogsToday = appStore.logsByDate[todayKey] || [];
+            const myLogs = allLogsToday.filter(l => l.userId === currentUser.userId);
+            const historyEl = document.getElementById("userTodayLogsList");
+
+            if (myLogs.length === 0) {
+                historyEl.innerHTML = `<div class="text-center py-4 bg-white rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400">${t("noScansUserMsg")}</div>`;
+            } else {
+                historyEl.innerHTML = myLogs.map(log => {
+                    const matched = appStore.items.find(i => i.id === log.itemId);
+                    const label = matched ? getItemDisplayName(matched) : log.itemName;
+                    const ok = log.status === "approved";
+                    return `
+                        <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border ${ok ? "border-emerald-100" : "border-rose-200 bg-rose-50/40"} text-xs">
+                            <div class="flex items-center gap-2">
+                                <span>${log.itemIcon || "☕"}</span>
+                                <div>
+                                    <span class="font-extrabold text-slate-800">${label}</span>
+                                    <span class="block text-[10px] font-bold ${ok ? "text-emerald-600" : "text-rose-600"}">
+                                        ${ok ? t("statusApproved") : t("statusBlocked")}
+                                    </span>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-400">${log.time}</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        // =========================================================================
+        // 6. CAMERA QR SCANNER & ITEM REDEMPTION LOGIC
+        // =========================================================================
+        window.openScannerModal = function () {
+            if (!currentUser) return;
+            const todayKey = getTodayKey();
+            const myUsage = (appStore.usageByDate[todayKey] || {})[currentUser.userId] || {};
+            const activeItems = appStore.items.filter(i => i.active);
+            const anyLeft = activeItems.some(i => (myUsage[i.id] || 0) < i.limit);
+
+            if (activeItems.length > 0 && !anyLeft) {
+                recordScanLog("all_exhausted", "All Quotas Exhausted", "🚫", "rejected");
+                playFeedbackSound("error");
+                showResultAlert(
+                    false,
+                    t("blockedModalTitle"),
+                    "DAILY LIMIT REACHED ✕",
+                    t("blockedModalAllBody", { name: currentUser.name })
+                );
+                return;
+            }
+
+            document.getElementById("scannerCameraView").classList.remove("hidden");
+            document.getElementById("scannerChooseItemView").classList.add("hidden");
+            document.getElementById("scannerSubtitle").textContent = t("scannerHintCamera");
+            document.getElementById("scannerModal").classList.remove("hidden");
+
+            initCameraReader();
+        };
+
+        async function initCameraReader() {
+            const msgEl = document.getElementById("cameraFeedbackMsg");
+            msgEl.textContent = t("cameraInitMsg");
+
+            try {
+                if (cameraScanner) await stopCameraReader();
+                cameraScanner = new Html5Qrcode("qrReaderContainer");
+                await cameraScanner.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 190, height: 190 } },
+                    (decodedText) => {
+                        if (decodedText === SHOP_QR_SECRET) {
+                            stopCameraReader();
+                            window.handleShopQrMatched();
+                        } else {
+                            msgEl.textContent = t("invalidQrToast");
+                        }
+                    },
+                    () => {}
+                );
+            } catch (err) {
+                msgEl.textContent = t("cameraFallbackMsg");
+            }
+        }
+
+        async function stopCameraReader() {
+            if (cameraScanner) {
+                try {
+                    await cameraScanner.stop();
+                    cameraScanner.clear();
+                } catch (e) {}
+                cameraScanner = null;
+            }
+        }
+
+        window.closeScannerModal = async function () {
+            await stopCameraReader();
+            document.getElementById("scannerModal").classList.add("hidden");
+        };
+
+        window.handleShopQrMatched = function () {
+            playFeedbackSound("success");
+            document.getElementById("scannerCameraView").classList.add("hidden");
+            document.getElementById("scannerChooseItemView").classList.remove("hidden");
+            document.getElementById("scannerSubtitle").textContent = t("scannerHintSelect");
+
+            const todayKey = getTodayKey();
+            const myUsage = (appStore.usageByDate[todayKey] || {})[currentUser.userId] || {};
+            const activeItems = appStore.items.filter(i => i.active);
+            const listEl = document.getElementById("scannerItemsOptionsList");
+            listEl.innerHTML = "";
+
+            activeItems.forEach(item => {
+                const used = myUsage[item.id] || 0;
+                const remaining = Math.max(0, item.limit - used);
+                const exhausted = remaining === 0;
+                const displayName = getItemDisplayName(item);
+
+                const btn = document.createElement("button");
+                btn.onclick = () => processRedeemItem(item);
+                btn.className = `w-full p-3.5 rounded-2xl flex items-center justify-between transition active:scale-[0.98] border ${
+                    exhausted
+                        ? "bg-rose-950/75 border-rose-500/40 text-rose-200"
+                        : "bg-white text-slate-900 border-sky-200 shadow-lg hover:bg-sky-50"
+                }`;
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${item.icon}</span>
+                        <div class="text-left">
+                            <div class="text-sm font-extrabold">${displayName}</div>
+                            <div class="text-[11px] font-bold ${exhausted ? "text-rose-300" : "text-slate-500"}">
+                                ${t("todaysUsedShort")} ${used} / ${item.limit}
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        ${exhausted
+                            ? `<span class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold">${t("limitReachedTag")}</span>`
+                            : `<span class="px-3 py-1.5 rounded-xl bg-priyam-cyan text-white text-xs font-extrabold shadow">${t("chooseBtn")}</span>`
+                        }
+                    </div>
+                `;
+                listEl.appendChild(btn);
+            });
+        };
+
+        async function processRedeemItem(item) {
+            await closeScannerModal();
+            if (!currentUser) return;
+
+            const todayKey = getTodayKey();
+            if (!appStore.usageByDate[todayKey]) appStore.usageByDate[todayKey] = {};
+            if (!appStore.usageByDate[todayKey][currentUser.userId]) appStore.usageByDate[todayKey][currentUser.userId] = {};
+
+            const usedSoFar = appStore.usageByDate[todayKey][currentUser.userId][item.id] || 0;
+            const localizedName = getItemDisplayName(item);
+
+            if (usedSoFar >= item.limit) {
+                await recordScanLog(item.id, item.name, item.icon, "rejected");
+                playFeedbackSound("error");
+                showResultAlert(
+                    false,
+                    t("blockedModalTitle"),
+                    "DAILY LIMIT REACHED ✕",
+                    t("blockedModalItemBody", {
+                        name: currentUser.name,
+                        item: localizedName,
+                        limit: item.limit
+                    })
+                );
+                renderActiveView();
+                return;
+            }
+
+            // Approve and increment
+            const newCount = usedSoFar + 1;
+            appStore.usageByDate[todayKey][currentUser.userId][item.id] = newCount;
+            const remaining = item.limit - newCount;
+
+            await recordScanLog(item.id, item.name, item.icon, "approved", newCount, item.limit);
+            playFeedbackSound("success");
+            showResultAlert(
+                true,
+                t("approvedModalTitle"),
+                "TOKEN APPROVED ✓",
+                t("approvedModalBody", {
+                    name: currentUser.name,
+                    id: currentUser.userId,
+                    item: localizedName,
+                    rem: remaining
+                })
+            );
+            renderActiveView();
+        }
+
+        async function recordScanLog(itemId, itemName, itemIcon, status, usedCount = 0, limitCount = 0) {
+            const todayKey = getTodayKey();
+            if (!appStore.logsByDate[todayKey]) appStore.logsByDate[todayKey] = [];
+            const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+            appStore.logsByDate[todayKey].unshift({
+                userId: currentUser.userId,
+                userName: currentUser.name,
+                itemId,
+                itemName,
+                itemIcon,
+                status,
+                usedCount,
+                limitCount,
+                time: timeStr,
+                ts: Date.now()
+            });
+
+            await persistStore(appStore);
+        }
+
+        function showResultAlert(isSuccess, title, statusBadge, bodyHtml) {
+            const card = document.getElementById("resultAlertCard");
+            const icon = document.getElementById("resultAlertIcon");
+            const titleEl = document.getElementById("resultAlertTitle");
+            const badgeEl = document.getElementById("resultAlertStatus");
+            const bodyEl = document.getElementById("resultAlertMessage");
+
+            if (isSuccess) {
+                card.className = "w-full max-w-sm bg-white rounded-3xl p-6 text-center shadow-2xl animate-slide-up border-4 border-emerald-500";
+                icon.className = "w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-3";
+                icon.textContent = "✅";
+                badgeEl.className = "text-xs font-extrabold text-emerald-600 mt-0.5 tracking-wider";
+            } else {
+                card.className = "w-full max-w-sm bg-white rounded-3xl p-6 text-center shadow-2xl animate-slide-up border-4 border-rose-500";
+                icon.className = "w-16 h-16 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-3xl mb-3";
+                icon.textContent = "🚫";
+                badgeEl.className = "text-xs font-extrabold text-rose-600 mt-0.5 tracking-wider";
+            }
+
+            titleEl.textContent = title;
+            badgeEl.textContent = statusBadge;
+            bodyEl.innerHTML = bodyHtml;
+            document.getElementById("resultAlertModal").classList.remove("hidden");
+        }
+
+        window.closeResultAlertModal = function () {
+            document.getElementById("resultAlertModal").classList.add("hidden");
+        };
+
+        // =========================================================================
+        // 7. SHOPKEEPER / ADMIN DASHBOARD & SETTINGS
+        // =========================================================================
+        function ensureShopQrGenerated() {
+            const target = document.getElementById("shopQrRenderTarget");
+            if (!target || shopQrRendered) return;
+            target.innerHTML = "";
+            new QRCode(target, {
+                text: SHOP_QR_SECRET,
+                width: 175,
+                height: 175,
+                colorDark: "#034078",
+                colorLight: "#FFFFFF",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            shopQrRendered = true;
+        }
+
+        window.openFullScreenQr = function () {
+            const box = document.getElementById("fullScreenQrBox");
+            box.innerHTML = "";
+            new QRCode(box, {
+                text: SHOP_QR_SECRET,
+                width: 240,
+                height: 240,
+                colorDark: "#034078",
+                colorLight: "#FFFFFF",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            document.getElementById("fullScreenQrModal").classList.remove("hidden");
+        };
+
+        window.closeFullScreenQr = function () {
+            document.getElementById("fullScreenQrModal").classList.add("hidden");
+        };
+
+        window.downloadShopQrImage = function () {
+            const canvas = document.querySelector("#shopQrRenderTarget canvas");
+            if (!canvas) return;
+            const link = document.createElement("a");
+            link.download = "Priyam_Clinic_Shop_QR.png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+            showToast("Priyam_Clinic_Shop_QR.png ⬇️");
+        };
+
+        window.setShopTab = function (tab) {
+            document.getElementById("shopViewQr").classList.add("hidden");
+            document.getElementById("shopViewLive").classList.add("hidden");
+            document.getElementById("shopViewSettings").classList.add("hidden");
+
+            const activeClass = "py-2 px-1.5 rounded-xl text-[11px] font-extrabold bg-white text-priyam-navy shadow transition";
+            const inactiveClass = "py-2 px-1.5 rounded-xl text-[11px] font-extrabold text-sky-100 hover:text-white transition";
+
+            document.getElementById("shopTabBtnQr").className = inactiveClass;
+            document.getElementById("shopTabBtnLive").className = inactiveClass;
+            document.getElementById("shopTabBtnSettings").className = inactiveClass;
+
+            if (tab === "qr") {
+                document.getElementById("shopViewQr").classList.remove("hidden");
+                document.getElementById("shopTabBtnQr").className = activeClass;
+            } else if (tab === "live") {
+                document.getElementById("shopViewLive").classList.remove("hidden");
+                document.getElementById("shopTabBtnLive").className = activeClass;
+            } else if (tab === "settings") {
+                document.getElementById("shopViewSettings").classList.remove("hidden");
+                document.getElementById("shopTabBtnSettings").className = activeClass;
+            }
+        };
+
+        function renderShopDashboard() {
+            const todayKey = getTodayKey();
+            document.getElementById("todayDateDisplay").textContent = todayKey;
+
+            const todayUsage = appStore.usageByDate[todayKey] || {};
+            const todayLogs = appStore.logsByDate[todayKey] || [];
+
+            const uniqueUsers = Object.keys(todayUsage).filter(uid => {
+                const counts = todayUsage[uid] || {};
+                return Object.values(counts).some(c => c > 0);
+            });
+
+            const peopleText = `${uniqueUsers.length} ${t("peopleUnit")}`;
+            document.getElementById("qrTabUsersCount").textContent = peopleText;
+            document.getElementById("liveUniqueUsersCount").textContent = peopleText;
+
+            // Item Totals Grid
+            const summaryGrid = document.getElementById("shopItemSummaryGrid");
+            summaryGrid.innerHTML = appStore.items.map(item => {
+                let total = 0;
+                Object.values(todayUsage).forEach(uMap => {
+                    total += (uMap[item.id] || 0);
+                });
+                return `
+                    <div class="bg-priyam-bg rounded-2xl p-3 border border-sky-100 flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] font-bold text-slate-500">${item.icon} ${getItemDisplayName(item)}</div>
+                            <div class="text-2xl font-extrabold text-priyam-navy mt-0.5">${total}</div>
+                        </div>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${item.active ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"}">
+                            ${item.active ? `Max: ${item.limit}` : "OFF"}
+                        </span>
+                    </div>
+                `;
+            }).join("");
+
+            // Live Scan Logs Feed
+            const logsContainer = document.getElementById("shopScanLogsContainer");
+            if (todayLogs.length === 0) {
+                logsContainer.innerHTML = `<div class="text-center py-6 bg-white rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400">${t("noScansShopMsg")}</div>`;
+            } else {
+                logsContainer.innerHTML = todayLogs.map(log => {
+                    const isOk = log.status === "approved";
+                    const matched = appStore.items.find(i => i.id === log.itemId);
+                    const label = matched ? getItemDisplayName(matched) : log.itemName;
+                    const statusLine = isOk
+                        ? `${t("statusApproved")} ${log.usedCount ? `(${log.usedCount}/${log.limitCount})` : ""}`
+                        : t("statusBlocked");
+
+                    return `
+                        <div class="p-3.5 rounded-2xl border flex items-start justify-between gap-2.5 shadow-2xs ${
+                            isOk ? "bg-emerald-50/80 border-emerald-200" : "bg-rose-50 border-rose-300"
+                        }">
+                            <div class="flex items-start gap-2.5">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 ${
+                                    isOk ? "bg-emerald-500 text-white" : "bg-rose-600 text-white"
+                                }">
+                                    ${isOk ? "✓" : "✕"}
+                                </div>
+                                <div>
+                                    <div class="text-xs font-extrabold text-slate-800">
+                                        ${log.userName} <span class="text-[11px] font-bold text-slate-500">(${log.userId})</span>
+                                    </div>
+                                    <div class="text-xs font-bold text-slate-700 mt-0.5">
+                                        ${log.itemIcon || "☕"} ${label}
+                                    </div>
+                                    <div class="text-[11px] font-extrabold mt-0.5 ${isOk ? "text-emerald-700" : "text-rose-600"}">
+                                        ${statusLine}
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-400 shrink-0">${log.time}</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            // Settings Items List
+            const settingsList = document.getElementById("settingsItemsList");
+            settingsList.innerHTML = appStore.items.map(item => `
+                <div class="p-3 rounded-2xl border ${item.active ? "border-sky-200 bg-priyam-bg/60" : "border-slate-200 bg-slate-50 opacity-70"} flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl">${item.icon}</span>
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-800">${getItemDisplayName(item)}</div>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-[11px] font-semibold text-slate-500">${t("dailyLimitLabel")}</span>
+                                <button onclick="changeItemDailyLimit('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-extrabold text-xs text-slate-700 hover:bg-slate-100">-</button>
+                                <span class="text-xs font-extrabold text-priyam-navy w-4 text-center">${item.limit}</span>
+                                <button onclick="changeItemDailyLimit('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-extrabold text-xs text-slate-700 hover:bg-slate-100">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="toggleShopItemActive('${item.id}')" class="px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold border transition ${
+                            item.active ? "bg-emerald-500 text-white border-emerald-600" : "bg-slate-200 text-slate-600 border-slate-300"
+                        }">
+                            ${item.active ? "ON" : "OFF"}
+                        </button>
+                        ${(item.id !== "tea" && item.id !== "snacks") ? `
+                            <button onclick="deleteCustomItem('${item.id}')" class="p-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs">🗑️</button>
+                        ` : ""}
+                    </div>
+                </div>
+            `).join("");
+
+            // Cloud URL input state
+            const urlField = document.getElementById("firebaseUrlInput");
+            const cloudBadge = document.getElementById("cloudBadgeStatus");
+            if (urlField && document.activeElement !== urlField) {
+                urlField.value = cloudDbUrl;
+            }
+            if (cloudDbUrl) {
+                cloudBadge.textContent = "CLOUD LIVE";
+                cloudBadge.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700";
+            } else {
+                cloudBadge.textContent = "LOCAL";
+                cloudBadge.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500";
+            }
+        }
+
+        window.addNewShopItem = async function () {
+            const name = document.getElementById("newItemNameInput").value.trim();
+            const icon = document.getElementById("newItemIconSelect").value;
+            const limit = parseInt(document.getElementById("newItemLimitInput").value, 10);
+
+            if (!name || isNaN(limit) || limit < 1) {
+                showToast(t("itemNameFieldPlaceholder"));
+                return;
+            }
+
+            appStore.items.push({
+                id: "item_" + Date.now(),
+                name,
+                icon,
+                limit,
+                active: true
+            });
+
+            await persistStore(appStore);
+            document.getElementById("newItemNameInput").value = "";
+            document.getElementById("newItemLimitInput").value = "1";
+            playFeedbackSound("success");
+            showToast(`"${name}" + ✅`);
+            renderShopDashboard();
+        };
+
+        window.changeItemDailyLimit = async function (itemId, delta) {
+            const item = appStore.items.find(i => i.id === itemId);
+            if (!item) return;
+            const updated = item.limit + delta;
+            if (updated < 1 || updated > 20) return;
+            item.limit = updated;
+            await persistStore(appStore);
+            renderShopDashboard();
+        };
+
+        window.toggleShopItemActive = async function (itemId) {
+            const item = appStore.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.active = !item.active;
+            await persistStore(appStore);
+            renderShopDashboard();
+        };
+
+        window.deleteCustomItem = async function (itemId) {
+            appStore.items = appStore.items.filter(i => i.id !== itemId);
+            await persistStore(appStore);
+            renderShopDashboard();
+        };
+
+        window.saveFirebaseCloudUrl = async function () {
+            const raw = document.getElementById("firebaseUrlInput").value.trim().replace(/\/+$/, "");
+            cloudDbUrl = raw;
+            localStorage.setItem(KEYS.CLOUD_URL, raw);
+            if (raw) {
+                await persistStore(appStore);
+                showToast("Cloud Sync Connected ☁️✅");
+            } else {
+                showToast("Local Mode Active");
+            }
+            renderShopDashboard();
+        };
+
+        window.saveNewShopPin = async function () {
+            const pin = document.getElementById("updatePinInput").value.trim();
+            if (!/^\d{4}$/.test(pin)) {
+                showToast(t("newPinPlaceholder"));
+                return;
+            }
+            appStore.pin = pin;
+            await persistStore(appStore);
+            document.getElementById("updatePinInput").value = "";
+            showToast("PIN Updated 🔐");
+        };
+
+        window.exportTodayCsv = function () {
+            const todayKey = getTodayKey();
+            const logs = appStore.logsByDate[todayKey] || [];
+            let csv = "Date,Time,User Name,User ID,Item,Status\n";
+            logs.forEach(l => {
+                csv += `${todayKey},${l.time},"${l.userName}",${l.userId},"${l.itemName}",${l.status}\n`;
+            });
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Priyam_Clinic_Report_${todayKey}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("CSV Downloaded 📄");
+        };
+
+        window.confirmResetTodayData = function () {
+            document.getElementById("confirmActionModal").classList.remove("hidden");
+        };
+
+        window.closeConfirmModal = function () {
+            document.getElementById("confirmActionModal").classList.add("hidden");
+        };
+
+        window.executeResetTodayData = async function () {
+            const todayKey = getTodayKey();
+            appStore.usageByDate[todayKey] = {};
+            appStore.logsByDate[todayKey] = [];
+            await persistStore(appStore);
+            closeConfirmModal();
+            renderShopDashboard();
+            showToast("Today's Data Reset 🔄");
+        };
+
+        // =========================================================================
+        // 8. SOUND & TOAST FEEDBACK
+        // =========================================================================
+        function playFeedbackSound(type) {
+            try {
+                if (typeof Tone === "undefined") return;
+                if (Tone.context.state !== "running") Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                if (type === "success") {
+                    synth.triggerAttackRelease("C5", "16n", Tone.now());
+                    synth.triggerAttackRelease("G5", "8n", Tone.now() + 0.09);
+                } else {
+                    synth.triggerAttackRelease("A3", "16n", Tone.now());
+                    synth.triggerAttackRelease("F3", "8n", Tone.now() + 0.11);
+                }
+            } catch (e) {}
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const el = document.getElementById("appToast");
+            el.textContent = msg;
+            el.classList.remove("hidden");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => el.classList.add("hidden"), 2800);
+        }
+
+        // Boot App
+        window.onload = function () {
+            applyTranslations();
+            renderActiveView();
+            if (cloudDbUrl) pullFromCloudIfConfigured();
+        };
+    </script>
+</body>
+</html>
