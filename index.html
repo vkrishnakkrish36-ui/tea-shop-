@@ -3,792 +3,618 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tea Shop - தேநீர் கடை</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <title>Tea Shop App</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <style>
-    @media print {
-      body * { visibility: hidden; }
-      #stickerPrintArea, #stickerPrintArea * { visibility: visible; }
-      #stickerPrintArea { position: absolute; left: 0; top: 0; width: 100%; }
+    :root {
+      --bg: #fdf8f3; --card: #ffffff; --ink: #2b1d14; --muted: #6e5647;
+      --accent: #9a4b1f; --accent-2: #d98a3c; --line: #ead9c8;
+      --ok: #1f7a4c; --warn: #b54708;
     }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Noto Sans Tamil", sans-serif; background: var(--bg); color: var(--ink); }
+    header {
+      position: sticky; top: 0; z-index: 10; background: #3b1f12; color: #fff;
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-2); color: #2b1d14; display: grid; place-items: center; font-size: 20px; }
+    select, input, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); }
+    button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #efe3d6; color: var(--ink); border: 1px solid var(--line); }
+    button.danger { background: #b42318; }
+    main { max-width: 1040px; margin: 18px auto; padding: 0 14px 56px; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab.active { outline: 2px solid var(--accent-2); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
+    .ok { color: var(--ok); font-weight: 700; }
+    .warn { color: var(--warn); font-weight: 700; }
+    .hidden { display: none; }
+    .note { font-size: 13px; color: var(--muted); }
+    video { width: 100%; max-width: 360px; border-radius: 12px; border: 2px solid var(--accent); background: #000; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #264d36; color: #d8f8e5; }
+    .pay-box { margin-top: 14px; padding: 14px; border: 1px dashed var(--accent); border-radius: 12px; background: #fffaf4; }
   </style>
 </head>
-<body class="bg-slate-100 min-h-screen p-4 font-sans">
-
-  <div class="max-w-2xl mx-auto space-y-4">
-    <!-- Header (5 taps for Hidden Owner Login) -->
-    <div id="brandHeader" class="text-center pt-2 pb-1 cursor-pointer select-none">
-      <div class="w-16 h-16 mx-auto bg-white rounded-2xl shadow flex items-center justify-center text-3xl mb-2">☕</div>
-      <h1 class="text-2xl font-extrabold text-slate-900">Tea Shop</h1>
-      <p class="text-sky-700 font-bold text-sm">தேநீர் கடை</p>
-      <p class="text-xs text-slate-500">Staff • Customer • UPI Smart QR System</p>
-    </div>
-
-    <!-- 1. LOGIN VIEW -->
-    <div id="loginView" class="space-y-4">
-      <div class="bg-white rounded-3xl p-5 shadow border border-slate-200 space-y-3">
-        <h2 class="text-base font-extrabold text-slate-800">Staff / Worker (One-Time Login)</h2>
-        <input id="staffNameInput" type="text" placeholder="உதா: கிருஷ்ணா / Krishna"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <input id="staffIdInput" type="text" placeholder="உதா: 9626818150 அல்லது EMP01"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <button onclick="loginStaff()"
-          class="w-full py-3 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold text-sm">
-          Staff உள்ளே செல் →
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <button onclick="openOrderView('customer')" class="py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow">
-          Customer Menu (விலையுடன்)
-        </button>
-        <button onclick="openOrderView('staff')" class="py-3.5 rounded-2xl bg-sky-800 text-white font-extrabold text-sm shadow">
-          Staff List (விலை இல்லாமல்)
-        </button>
-      </div>
-
-      <!-- Hidden Shopkeeper Login -->
-      <div id="ownerLoginCard" class="hidden bg-white rounded-3xl p-5 shadow border-2 border-slate-900 space-y-3">
-        <div class="flex justify-between items-center">
-          <h2 class="text-base font-extrabold text-slate-900">🔐 Shopkeeper Login</h2>
-          <button onclick="document.getElementById('ownerLoginCard').classList.add('hidden')" class="text-slate-400 font-bold">✕</button>
-        </div>
-        <input id="ownerIdInput" type="text" placeholder="Owner ID (OWNER)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        <input id="ownerPinInput" type="password" placeholder="PIN (1234)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        <button onclick="loginOwner()" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-sm">
-          Owner Settings திறக்க
-        </button>
-      </div>
-    </div>
-
-    <!-- 2. ORDER VIEW -->
-    <div id="orderView" class="hidden bg-white rounded-3xl p-5 shadow border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between border-b pb-3">
-        <div>
-          <p id="orderTitle" class="text-base font-extrabold text-slate-900"></p>
-          <p id="orderSub" class="text-xs text-slate-500"></p>
-        </div>
-        <button id="staffLogoutBtn" onclick="logoutAll()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 text-xs font-bold">
-          Logout
-        </button>
-      </div>
-
-      <div id="orderItemsList" class="space-y-2.5"></div>
-
-      <div id="totalRow" class="flex items-center justify-between pt-2 border-t">
-        <span class="text-sm font-bold text-slate-600">மொத்த தொகை</span>
-        <span id="orderTotalText" class="text-2xl font-extrabold text-emerald-700">₹0</span>
-      </div>
-
-      <!-- Customer Done -> UPI Flow -->
-      <div id="customerActions" class="space-y-2">
-        <button onclick="customerDoneAndPay()"
-          class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow">
-          Done • UPI / GPay பேமெண்ட் →
-        </button>
-      </div>
-
-      <!-- Step 2: UPI QR Scan Prompt -->
-      <div id="upiScanStepBox" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 text-center space-y-2">
-        <p class="text-sm font-extrabold text-amber-900">Step 2: இப்போது UPI QR ஸ்கேன் செய்து பேமெண்ட் முடிக்கவும்</p>
-        <p id="upiStepDetails" class="text-xs text-slate-700 font-bold"></p>
-        <div id="customerUpiQrBox" class="inline-block bg-white p-2 rounded-xl border"></div>
-        <img id="customerUploadedQrImg" class="hidden w-36 h-36 mx-auto object-contain rounded-xl border bg-white p-1" alt="Bank QR" />
-        <div class="flex gap-2 pt-1">
-          <a id="directUpiLink" href="#" class="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">
-            GPay / UPI திற
-          </a>
-          <button onclick="finishCustomerOrder()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
-            Paid / முடிந்தது
-          </button>
-        </div>
-      </div>
-
-      <!-- Staff Submit -->
-      <div id="staffActions" class="hidden">
-        <button onclick="submitStaffOrder()"
-          class="w-full py-3.5 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold text-sm">
-          Done • Staff ஆர்டர் சேமி
-        </button>
-      </div>
-    </div>
-
-    <!-- 3. SHOPKEEPER SETTINGS & TOTAL SUMMARY -->
-    <div id="shopView" class="hidden space-y-4">
-      <div class="bg-slate-900 text-white rounded-3xl p-4 flex items-center justify-between">
-        <div>
-          <h2 class="text-base font-extrabold">Shopkeeper Settings &amp; Summary</h2>
-          <p class="text-xs text-slate-300">Overall • Customer • Staff • QR Merge</p>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="syncFromCloud()" class="px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-bold">Sync</button>
-          <button onclick="logoutAll()" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-bold">Logout</button>
-        </div>
-      </div>
-
-      <!-- Overall Summary Cards -->
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="bg-white rounded-2xl p-3 border shadow-sm">
-          <p class="text-[11px] text-slate-500 font-bold">Staff Orders</p>
-          <p id="staffOrderCount" class="text-lg font-extrabold text-sky-700">0</p>
-        </div>
-        <div class="bg-white rounded-2xl p-3 border shadow-sm">
-          <p class="text-[11px] text-slate-500 font-bold">Customer Orders</p>
-          <p id="customerOrderCount" class="text-lg font-extrabold text-emerald-700">0</p>
-        </div>
-        <div class="bg-white rounded-2xl p-3 border shadow-sm">
-          <p class="text-[11px] text-slate-500 font-bold">Customer Total</p>
-          <p id="customerRevenueTotal" class="text-lg font-extrabold text-slate-900">₹0</p>
-        </div>
-      </div>
-
-      <!-- Combined Item Summary (Staff + Customer) -->
-      <div class="bg-white rounded-3xl p-4 shadow border space-y-1.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-slate-900">📊 மொத்த டீ &amp; பொருட்கள் (Overall Summary)</h3>
-          <button onclick="resetAllOrders()" class="text-xs text-red-600 font-bold">புதிய நாள் Reset</button>
-        </div>
-        <p id="overallItemsSummary" class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl font-medium"></p>
-      </div>
-
-      <!-- Separate Staff List -->
-      <div class="bg-white rounded-3xl p-5 shadow border space-y-2">
-        <div class="flex justify-between items-center">
-          <h3 class="text-sm font-extrabold text-sky-900">👤 Staff லிஸ்ட் (யார் எத்தனை டீ / ஸ்நாக்ஸ்)</h3>
-          <button onclick="clearOrdersByType('staff')" class="text-xs text-red-600 font-bold">Staff Clear</button>
-        </div>
-        <div id="staffOrdersSummary" class="text-xs text-slate-700 bg-sky-50 p-2.5 rounded-xl"></div>
-        <div id="staffOrdersBox" class="space-y-2 text-xs"></div>
-      </div>
-
-      <!-- Separate Customer List -->
-      <div class="bg-white rounded-3xl p-5 shadow border space-y-2">
-        <div class="flex justify-between items-center">
-          <h3 class="text-sm font-extrabold text-emerald-900">🛒 Customer லிஸ்ட் (வெளியிலிருந்து வந்தவர்கள்)</h3>
-          <button onclick="clearOrdersByType('customer')" class="text-xs text-red-600 font-bold">Customer Clear</button>
-        </div>
-        <div id="customerOrdersSummary" class="text-xs text-slate-700 bg-emerald-50 p-2.5 rounded-xl"></div>
-        <div id="customerOrdersBox" class="space-y-2 text-xs"></div>
-      </div>
-
-      <!-- Menu & Rate Editor -->
-      <div class="bg-white rounded-3xl p-5 shadow border space-y-3">
-        <h3 class="text-sm font-extrabold text-slate-800">பொருட்கள் &amp; விலை (Rate Editor)</h3>
-        <div id="adminMenuList" class="space-y-2"></div>
-        <div class="grid grid-cols-3 gap-2 pt-2">
-          <input id="newItemName" type="text" placeholder="உதா: போண்டா" class="col-span-2 px-3 py-2 rounded-xl border text-sm" />
-          <input id="newItemPrice" type="number" placeholder="₹ விலை" class="px-3 py-2 rounded-xl border text-sm" />
-        </div>
-        <button onclick="addMenuItem()" class="w-full py-2.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold">
-          + ஐட்டம் சேர்
-        </button>
-      </div>
-
-      <!-- UPI, Owner & Cloud Sync Settings -->
-      <div class="bg-white rounded-3xl p-5 shadow border space-y-3">
-        <h3 class="text-sm font-extrabold text-slate-800">UPI / QR / Cloud Sync Settings</h3>
-        <input id="upiIdInput" type="text" placeholder="UPI ID (உதா: myshop@okaxis)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        <input id="payeeNameInput" type="text" placeholder="Payee Name (உதா: Tea Shop)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        <input id="cloudUrlInput" type="text" placeholder="Google Apps Script Web App URL (Optional)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        <div class="grid grid-cols-2 gap-2">
-          <input id="ownerIdSetting" type="text" placeholder="Owner ID" class="px-3 py-2 rounded-xl border text-sm" />
-          <input id="ownerPinSetting" type="password" placeholder="Owner PIN" class="px-3 py-2 rounded-xl border text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">வேறு UPI / Bank QR படம் Upload</label>
-          <input type="file" accept="image/*" onchange="uploadBankQr(event)" class="text-xs" />
-        </div>
-        <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
-          Settings சேமி
-        </button>
-      </div>
-
-      <!-- 3 Separate QR Cards -->
-      <div class="bg-white rounded-3xl p-5 shadow border space-y-3">
-        <h3 class="text-sm font-extrabold text-slate-800">3 QR Codes Settings</h3>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="p-2.5 rounded-2xl border bg-slate-50 flex flex-col items-center">
-            <p class="text-[11px] font-extrabold text-sky-800 mb-1.5">1. Staff QR</p>
-            <div id="qrStaffBox" class="bg-white p-1.5 rounded-lg"></div>
-            <p class="text-[10px] text-slate-500 mt-1">விலை இல்லை</p>
-          </div>
-          <div class="p-2.5 rounded-2xl border bg-slate-50 flex flex-col items-center">
-            <p class="text-[11px] font-extrabold text-emerald-800 mb-1.5">2. Customer QR</p>
-            <div id="qrCustomerBox" class="bg-white p-1.5 rounded-lg"></div>
-            <p class="text-[10px] text-slate-500 mt-1">விலையுடன்</p>
-          </div>
-          <div class="p-2.5 rounded-2xl border bg-slate-50 flex flex-col items-center">
-            <p class="text-[11px] font-extrabold text-slate-900 mb-1.5">3. UPI QR</p>
-            <div id="qrUpiBox" class="bg-white p-1.5 rounded-lg"></div>
-            <img id="adminBankQrPreview" class="hidden w-24 h-24 object-contain rounded-lg border bg-white p-1" alt="Bank QR" />
-            <p id="adminUpiText" class="text-[10px] text-slate-600 mt-1 break-all"></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Merged Sticker + Merge Button + Big Overview -->
-      <div id="stickerPrintArea" class="bg-white rounded-3xl p-5 shadow border-2 border-slate-900 space-y-3">
-        <div class="text-center">
-          <h3 class="text-base font-extrabold text-slate-900">Merged QR Sticker (Customer + UPI)</h3>
-          <p class="text-xs text-slate-500">Customer QR ஸ்கேன் → Done → UPI QR ஸ்கேன்</p>
-        </div>
-        <div class="grid grid-cols-2 gap-3 text-center">
-          <div class="p-3 rounded-2xl border bg-emerald-50 flex flex-col items-center">
-            <p class="text-xs font-extrabold text-emerald-900 mb-2">Step 1: Customer QR</p>
-            <div id="mergedCustomerQr" class="bg-white p-2 rounded-xl"></div>
-          </div>
-          <div class="p-3 rounded-2xl border bg-slate-50 flex flex-col items-center">
-            <p class="text-xs font-extrabold text-slate-900 mb-2">Step 2: UPI QR</p>
-            <div id="mergedUpiQr" class="bg-white p-2 rounded-xl"></div>
-            <img id="mergedBankQrImg" class="hidden w-28 h-28 object-contain rounded-xl border bg-white p-1" alt="Merged Bank QR" />
-          </div>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="buildMergedStickerCanvas().then(() => alert('QR Merge முடிந்தது!'))" class="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">
-            Merge QR
-          </button>
-          <button onclick="openStickerOverview()" class="flex-1 py-2.5 rounded-xl bg-sky-800 text-white text-xs font-extrabold">
-            பெரிய Overview
-          </button>
-          <button onclick="window.print()" class="py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
-            Print
-          </button>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">☕</div>
+      <div>
+        <div id="t_title">Tea Shop App</div>
+        <div class="row" style="gap:6px">
+          <span class="badge" id="syncBadge">Local Mode</span>
+          <span class="note" style="color:#f4dec7">1000+ Ready</span>
         </div>
       </div>
     </div>
-  </div>
-
-  <canvas id="mergedStickerCanvas" class="hidden"></canvas>
-
-  <!-- Big Overview Modal -->
-  <div id="stickerOverviewModal" class="hidden fixed inset-0 bg-black/80 z-50 flex flex-col items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-4 max-w-md w-full space-y-3 text-center">
-      <div class="flex justify-between items-center">
-        <h4 class="text-sm font-extrabold text-slate-900">Merged QR Overview</h4>
-        <button onclick="closeStickerOverview()" class="text-slate-500 font-bold">✕</button>
-      </div>
-      <img id="mergedOverviewImg" class="w-full rounded-2xl border bg-white" alt="Merged QR Sticker" />
-      <a id="downloadMergedSticker" download="tea-shop-merged-qr.png"
-        class="block w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
-        PNG Download
-      </a>
+    <div class="row">
+      <select id="langSelect" aria-label="Language">
+        <option value="ta">தமிழ்</option>
+        <option value="en">English</option>
+        <option value="ml">മലയാളம்</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="te">తెలుగు</option>
+      </select>
+      <button class="secondary" onclick="showView('home')" id="btnHome">முகப்பு</button>
+      <button class="secondary" onclick="showView('customer')" id="btnCustomer">மெனு</button>
     </div>
-  </div>
+  </header>
 
-  <script>
-    const KEYS = {
-      menu: "teashop_menu_v4",
-      settings: "teashop_settings_v4",
-      staff: "teashop_staff_v4",
-      owner: "teashop_owner_v4",
-      orders: "teashop_orders_v4"
-    };
+  <main>
+    <!-- HOME -->
+    <section id="view-home" class="grid">
+      <div class="card">
+        <h3 id="h_staff">ஸ்டாஃப் லாகின்</h3>
+        <p class="note">ஒருமுறை பெயர், ID கொடுத்தால் அடுத்த முறை நேரடியாக உள்ளே செல்லும்.</p>
+        <div class="row" style="margin-bottom:8px">
+          <input id="staffName" placeholder="பெயர் / Name" />
+          <input id="staffId" placeholder="ID Number" />
+        </div>
+        <button onclick="loginStaff()" id="btnStaffLogin">உள்ளே செல்ல</button>
+      </div>
 
-    const DEFAULT_MENU = [
-      { id: "tea", name: "டீ (Tea)", price: 15 },
-      { id: "coffee", name: "காபி (Coffee)", price: 20 },
-      { id: "snacks", name: "ஸ்நாக்ஸ் (Snacks)", price: 15 },
-      { id: "paniyaram", name: "குழிப்பணியாரம் (Paniyaram)", price: 30 },
-      { id: "vadai", name: "வடை (Vadai)", price: 12 },
-      { id: "vazhaipoo_vadai", name: "வாழைப்பூ வடை (Vazhaipoo Vadai)", price: 15 }
-    ];
+      <div class="card">
+        <h3 id="h_admin">ஷாப் கீப்பர் (Admin)</h3>
+        <p class="note">Demo password: <b>admin123</b></p>
+        <div class="row" style="margin-bottom:8px">
+          <input id="adminPass" type="password" placeholder="Password" />
+        </div>
+        <button onclick="loginAdmin()" id="btnAdminLogin">Admin Login</button>
+      </div>
 
-    const DEFAULT_SETTINGS = {
-      upiId: "yourshop@okaxis",
-      payeeName: "Tea Shop",
-      cloudUrl: "",
-      ownerId: "OWNER",
-      ownerPin: "1234",
-      bankQrDataUrl: ""
-    };
+      <div class="card">
+        <h3 id="h_cust">கஸ்டமர் மெனு & UPI</h3>
+        <p class="note">ID தேவையில்லை. QR ஸ்கேன் செய்தால் நேராக மெனு வரும்.</p>
+        <button onclick="showView('customer')" id="btnOpenMenu">மெனு திறக்க</button>
+      </div>
+    </section>
 
-    let cart = {};
-    let currentMode = "customer";
-    let tapCount = 0;
-    let tapTimer = null;
-
-    function getMenu() {
-      return JSON.parse(localStorage.getItem(KEYS.menu) || "null") || DEFAULT_MENU;
-    }
-    function setMenu(m) {
-      localStorage.setItem(KEYS.menu, JSON.stringify(m));
-    }
-    function getSettings() {
-      return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(KEYS.settings) || "{}")) };
-    }
-    function setSettings(s) {
-      localStorage.setItem(KEYS.settings, JSON.stringify(s));
-    }
-    function getOrders() {
-      return JSON.parse(localStorage.getItem(KEYS.orders) || "[]");
-    }
-    function setOrders(o) {
-      localStorage.setItem(KEYS.orders, JSON.stringify(o));
-    }
-
-    function hideAll() {
-      ["loginView", "orderView", "shopView"].forEach(id => document.getElementById(id).classList.add("hidden"));
-    }
-
-    document.getElementById("brandHeader").addEventListener("click", () => {
-      tapCount++;
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => tapCount = 0, 1500);
-      if (tapCount >= 5) {
-        document.getElementById("ownerLoginCard").classList.remove("hidden");
-        tapCount = 0;
-      }
-    });
-
-    function loginStaff() {
-      const name = document.getElementById("staffNameInput").value.trim();
-      const id = document.getElementById("staffIdInput").value.trim();
-      if (!name || !id) return alert("பெயர் மற்றும் ID உள்ளிடவும்.");
-      localStorage.setItem(KEYS.staff, JSON.stringify({ name, id }));
-      openOrderView("staff", { name, id });
-    }
-
-    function loginOwner() {
-      const s = getSettings();
-      const id = document.getElementById("ownerIdInput").value.trim();
-      const pin = document.getElementById("ownerPinInput").value.trim();
-      if (id !== s.ownerId || pin !== s.ownerPin) return alert("தவறான Owner ID அல்லது PIN!");
-      localStorage.setItem(KEYS.owner, JSON.stringify({ loggedIn: true }));
-      openShopView();
-    }
-
-    function logoutAll() {
-      localStorage.removeItem(KEYS.staff);
-      localStorage.removeItem(KEYS.owner);
-      cart = {};
-      hideAll();
-      document.getElementById("loginView").classList.remove("hidden");
-    }
-
-    function openOrderView(mode, staffSession = null) {
-      currentMode = mode;
-      hideAll();
-      document.getElementById("orderView").classList.remove("hidden");
-      document.getElementById("upiScanStepBox").classList.add("hidden");
-
-      const savedStaff = staffSession || JSON.parse(localStorage.getItem(KEYS.staff) || "null");
-      if (mode === "staff") {
-        document.getElementById("orderTitle").textContent = savedStaff ? `Staff: ${savedStaff.name}` : "Staff List (விலை இல்லை)";
-        document.getElementById("orderSub").textContent = savedStaff ? `ID: ${savedStaff.id}` : "பொருட்களை மட்டும் எண்ணவும்";
-        document.getElementById("totalRow").classList.add("hidden");
-        document.getElementById("customerActions").classList.add("hidden");
-        document.getElementById("staffActions").classList.remove("hidden");
-        document.getElementById("staffLogoutBtn").classList.toggle("hidden", !savedStaff);
-      } else {
-        document.getElementById("orderTitle").textContent = "Customer Menu (விலையுடன்)";
-        document.getElementById("orderSub").textContent = "பொருட்கள் சேர்த்து Done அழுத்தவும்";
-        document.getElementById("totalRow").classList.remove("hidden");
-        document.getElementById("customerActions").classList.remove("hidden");
-        document.getElementById("staffActions").classList.add("hidden");
-        document.getElementById("staffLogoutBtn").classList.add("hidden");
-      }
-      renderOrderItems();
-    }
-
-    function renderOrderItems() {
-      const menu = getMenu();
-      const box = document.getElementById("orderItemsList");
-      box.innerHTML = "";
-      let total = 0;
-
-      menu.forEach(item => {
-        const qty = cart[item.id] || 0;
-        total += qty * item.price;
-        const row = document.createElement("div");
-        row.className = "flex items-center justify-between p-3 rounded-2xl bg-slate-50 border";
-        row.innerHTML = `
+    <!-- STAFF -->
+    <section id="view-staff" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
           <div>
-            <p class="text-sm font-bold text-slate-800">${item.name}</p>
-            ${currentMode === "customer" ? `<p class="text-xs text-slate-500">₹${item.price}</p>` : ""}
+            <h3 id="staffWelcome"></h3>
+            <div id="staffQuotaStatus" class="note"></div>
           </div>
-          <div class="flex items-center gap-3">
-            <button onclick="changeQty('${item.id}', -1)" class="w-8 h-8 rounded-full bg-slate-200 font-bold">-</button>
-            <span class="w-5 text-center font-extrabold text-sm">${qty}</span>
-            <button onclick="changeQty('${item.id}', 1)" class="w-8 h-8 rounded-full bg-sky-700 text-white font-bold">+</button>
+          <button class="secondary" onclick="logoutStaff()">Logout / Switch</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
+        <div class="row">
+          <select id="claimKind">
+            <option value="tea">டீ (Tea)</option>
+            <option value="snack">ஸ்நாக்ஸ் (Snack)</option>
+          </select>
+          <button onclick="startStaffScanner()">📷 Scan Staff QR</button>
+          <button class="secondary" onclick="stopStaffScanner()">Stop Camera</button>
+        </div>
+        <div id="scannerBox" class="hidden" style="margin-top:12px">
+          <video id="qrVideo" playsinline muted></video>
+          <canvas id="scanCanvas" class="hidden"></canvas>
+          <p class="note">கடையின் <b>Staff QR Code</b>-ஐ கேமராவில் காட்டுங்கள்.</p>
+        </div>
+        <p id="staffMsg" style="margin-top:10px"></p>
+      </div>
+    </section>
+
+    <!-- CUSTOMER -->
+    <section id="view-customer" class="hidden">
+      <div class="card">
+        <h3>Customer Menu</h3>
+        <div class="row" style="margin-bottom:10px">
+          <input id="upiIdInput" placeholder="Shop UPI ID (e.g. shop@okaxis)" />
+          <button class="secondary" onclick="saveUpiId()">UPI Save</button>
+        </div>
+        <div id="customerMenuList"></div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
+        <div class="row" style="justify-content:space-between">
+          <div><b>Total: ₹<span id="cartTotal">0</span></b></div>
+          <button onclick="checkoutCustomer()">Submit & Pay (GPay / UPI)</button>
+        </div>
+        <div id="paymentFallbackBox" class="pay-box hidden">
+          <div><b>Amount: ₹<span id="payAmountText">0</span></b> | UPI ID: <span id="payUpiText"></span></div>
+          <div class="row" style="margin-top:8px">
+            <button class="secondary" onclick="copyUpiId()">Copy UPI ID</button>
+            <a id="upiDirectLink" href="#" style="font-size:13px;word-break:break-all">Open UPI App</a>
           </div>
-        `;
-        box.appendChild(row);
-      });
-      document.getElementById("orderTotalText").textContent = `₹${total}`;
-    }
+          <img id="payQrPreview" alt="Shop UPI QR" style="margin-top:10px;max-width:210px;border-radius:10px;border:1px solid var(--line);display:none" />
+          <p class="note" style="margin-top:8px">iPhone/Safari-இல் ஆப் தானாகத் திறக்கவில்லை என்றால், மேலே உள்ள QR-ஐ GPay / PhonePe / Paytm-இல் ஸ்கேன் செய்து பணம் அனுப்பவும்.</p>
+        </div>
+      </div>
+    </section>
 
-    function changeQty(id, delta) {
-      cart[id] = Math.max(0, (cart[id] || 0) + delta);
-      renderOrderItems();
-    }
+    <!-- ADMIN -->
+    <section id="view-admin" class="hidden">
+      <div class="tabs">
+        <button class="tab active" onclick="switchAdminTab('overall', this)">Overall கணக்கு</button>
+        <button class="tab secondary" onclick="switchAdminTab('staff', this)">Staff லிஸ்ட்</button>
+        <button class="tab secondary" onclick="switchAdminTab('customer', this)">Customer லிஸ்ட்</button>
+        <button class="tab secondary" onclick="switchAdminTab('qr', this)">QR Codes & Merge</button>
+        <button class="tab secondary" onclick="switchAdminTab('settings', this)">Settings</button>
+      </div>
 
-    function getCartSummary() {
-      const menu = getMenu();
-      let total = 0;
-      const summary = [];
-      menu.forEach(item => {
-        const qty = cart[item.id] || 0;
-        if (qty > 0) {
-          total += qty * item.price;
-          summary.push(`${item.name} x${qty}`);
-        }
-      });
-      return { total, summary };
-    }
+      <div id="admin-overall" class="card">
+        <h3>Overall Item-Wise Summary</h3>
+        <table>
+          <thead><tr><th>Item</th><th>Staff Qty</th><th>Customer Orders</th><th>Total Qty</th></tr></thead>
+          <tbody id="overallBody"></tbody>
+        </table>
+      </div>
 
-    async function pushOrderToCloud(record) {
-      const s = getSettings();
-      if (!s.cloudUrl) return;
-      try {
-        await fetch(s.cloudUrl, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(record)
-        });
-      } catch (e) {}
-    }
+      <div id="admin-staff" class="card hidden">
+        <h3>Staff Usage (Today)</h3>
+        <table>
+          <thead><tr><th>Name</th><th>ID</th><th>Teas</th><th>Snacks</th><th>Status</th></tr></thead>
+          <tbody id="staffReportBody"></tbody>
+        </table>
+      </div>
 
-    async function syncFromCloud() {
-      const s = getSettings();
-      if (!s.cloudUrl) return alert("Cloud Sync URL அமைக்கப்படவில்லை; localStorage கணக்கு காட்டப்படுகிறது.");
-      try {
-        const res = await fetch(s.cloudUrl);
-        const data = await res.json();
-        if (Array.isArray(data.orders)) {
-          setOrders(data.orders);
-          renderOrders();
-          alert("Cloud ஆர்டர்கள் புதுப்பிக்கப்பட்டன!");
-        }
-      } catch (e) {
-        alert("Cloud Sync பெற முடியவில்லை.");
-      }
-    }
+      <div id="admin-customer" class="card hidden">
+        <h3>Customer Orders (No ID)</h3>
+        <table>
+          <thead><tr><th>Time</th><th>Items</th><th>Amount</th></tr></thead>
+          <tbody id="customerReportBody"></tbody>
+        </table>
+      </div>
 
-    function recordOrder(type, by, summary, total, status) {
-      const record = {
-        id: `${type.toUpperCase()}_${Date.now()}`,
-        type,
-        status,
-        time: new Date().toLocaleTimeString("en-IN"),
-        by,
-        items: summary.join(", "),
-        total: Number(total) || 0
-      };
-      const orders = getOrders();
-      orders.unshift(record);
-      setOrders(orders);
-      pushOrderToCloud(record);
-    }
+      <div id="admin-qr" class="card hidden">
+        <h3>1. Staff Only QR Code (ஸ்டாஃப் ஸ்கேன் செய்ய)</h3>
+        <p class="note">இதை கடையில் ஒட்டி வைக்கவும். ஸ்டாஃப் இந்த QR-ஐ ஸ்கேன் செய்தால் மட்டுமே கணக்கு பதிவாகும்.</p>
+        <canvas id="staffQrCanvas" width="220" height="220" style="border:1px solid var(--line);border-radius:10px;margin-bottom:14px"></canvas>
 
-    function submitStaffOrder() {
-      const { summary } = getCartSummary();
-      if (!summary.length) return alert("குறைந்தது ஒரு பொருளைச் சேர்க்கவும்.");
-      const savedStaff = JSON.parse(localStorage.getItem(KEYS.staff) || "null");
-      const by = savedStaff ? `${savedStaff.name} (${savedStaff.id})` : "Staff QR";
-      recordOrder("staff", by, summary, 0, "Recorded");
-      cart = {};
-      renderOrderItems();
-      alert("Staff ஆர்டர் சேமிக்கப்பட்டது!");
-    }
+        <h3>2. Customer Menu QR + Shop UPI QR Merge</h3>
+        <p class="note">போட்டோ எடுத்து அல்லது கேலரியில் இருந்து UPI QR சேர்த்து, <b>Submit & Merge QR</b> அழுத்தவும்.</p>
+        <div class="row" style="margin-bottom:10px">
+          <input type="file" id="qrCameraInput" accept="image/*" capture="environment" />
+          <input type="file" id="qrGalleryInput" accept="image/*" />
+          <button onclick="mergeQrCodes()">Submit & Merge QR</button>
+          <button class="secondary" onclick="downloadMergedQr()">Download PNG</button>
+        </div>
+        <canvas id="mergedQrCanvas" width="600" height="320" style="max-width:100%;border:1px solid var(--line);border-radius:12px"></canvas>
+      </div>
 
-    function customerDoneAndPay() {
-      const { total, summary } = getCartSummary();
-      if (total <= 0) return alert("முதலில் பொருட்களைத் தேர்ந்தெடுக்கவும்.");
+      <div id="admin-settings" class="card hidden">
+        <h3>Quota & Menu Settings</h3>
+        <div class="row" style="margin-bottom:10px">
+          <label>Max Teas/Day: <input type="number" id="maxTeas" min="0" style="width:75px" /></label>
+          <label>Max Snacks/Day: <input type="number" id="maxSnacks" min="0" style="width:75px" /></label>
+          <button onclick="saveQuota()">Save Quota</button>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <input id="newItemName" placeholder="புதிய ஐட்டம் (எ.கா: வாழப்பூ வடை)" />
+          <select id="newItemCategory">
+            <option value="snack">Snack</option>
+            <option value="tea">Tea / Drink</option>
+          </select>
+          <input id="newItemPrice" type="number" placeholder="விலை ₹" style="width:95px" />
+          <button onclick="addMenuItem()">Add Item</button>
+        </div>
+        <div id="adminMenuList"></div>
+      </div>
+    </section>
+  </main>
 
-      const s = getSettings();
-      recordOrder("customer", "Walk-in Customer", summary, total, "UPI Initiated");
+  <script type="module">
+    // 1000+ Live Sync: Firebase Console -> Project Settings -> Config இங்கே போடுங்கள்
+    const FIREBASE_CONFIG = null;
+    const SHOP_ID = "tshop_main";
+    const STAFF_QR_PAYLOAD = `TSHOP_STAFF_SCAN:${SHOP_ID}`;
 
-      const upiUrl = `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.payeeName)}&am=${total}&cu=INR`;
-      document.getElementById("directUpiLink").href = upiUrl;
-      document.getElementById("upiStepDetails").textContent = `UPI ID: ${s.upiId} • தொகை: ₹${total}`;
-      document.getElementById("upiScanStepBox").classList.remove("hidden");
+    const I18N = {
+      ta: { title: "Tea Shop App", home: "முகப்பு", customer: "மெனு", staff: "ஸ்டாஃப் லாகின்", admin: "ஷாப் கீப்பர் (Admin)", cust: "கஸ்டமர் மெனு & UPI", staffLogin: "உள்ளே செல்ல", openMenu: "மெனு திறக்க" },
+      en: { title: "Tea Shop App", home: "Home", customer: "Menu", staff: "Staff Login", admin: "Shopkeeper (Admin)", cust: "Customer Menu & UPI", staffLogin: "Enter", openMenu: "Open Menu" },
+      ml: { title: "Tea Shop App", home: "ഹോം", customer: "മെനു", staff: "സ്റ്റാഫ് ലോഗിൻ", admin: "ഷോപ്പ് കീപ്പർ", cust: "കസ്റ്റമർ മെനു & UPI", staffLogin: "കയറുക", openMenu: "മെനു തുറക്കുക" },
+      kn: { title: "Tea Shop App", home: "ಮುಖಪುಟ", customer: "ಮೆನು", staff: "ಸಿಬ್ಬಂದಿ ಲಾಗಿನ್", admin: "ಅಂಗಡಿ ಮಾಲೀಕ", cust: "ಗ್ರಾಹಕ ಮೆನು & UPI", staffLogin: "ಒಳಗೆ ಹೋಗಿ", openMenu: "ಮೆನು ತೆರೆಯಿರಿ" },
+      te: { title: "Tea Shop App", home: "హోమ్", customer: "మెనూ", staff: "స్టాఫ్ లాగిన్", admin: "షాప్ కీపర్", cust: "కస్టమర్ మెనూ & UPI", staffLogin: "ప్రవేశించండి", openMenu: "మెనూ తెరవండి" }
+    };
 
-      const qrBox = document.getElementById("customerUpiQrBox");
-      const uploadedImg = document.getElementById("customerUploadedQrImg");
-      qrBox.innerHTML = "";
-      if (s.bankQrDataUrl) {
-        qrBox.classList.add("hidden");
-        uploadedImg.src = s.bankQrDataUrl;
-        uploadedImg.classList.remove("hidden");
-      } else {
-        uploadedImg.classList.add("hidden");
-        qrBox.classList.remove("hidden");
-        new QRCode(qrBox, { text: upiUrl, width: 152, height: 152 });
-      }
-      window.location.href = upiUrl;
-    }
-
-    function finishCustomerOrder() {
-      cart = {};
-      document.getElementById("upiScanStepBox").classList.add("hidden");
-      renderOrderItems();
-      alert("நன்றி! ஆர்டர் Customer லிஸ்ட்டில் சேர்க்கப்பட்டது.");
-    }
-
-    function openShopView() {
-      hideAll();
-      document.getElementById("shopView").classList.remove("hidden");
-      const s = getSettings();
-      document.getElementById("upiIdInput").value = s.upiId;
-      document.getElementById("payeeNameInput").value = s.payeeName;
-      document.getElementById("cloudUrlInput").value = s.cloudUrl || "";
-      document.getElementById("ownerIdSetting").value = s.ownerId;
-      document.getElementById("ownerPinSetting").value = s.ownerPin;
-      renderAdminMenu();
-      renderAllQrs();
-      renderOrders();
-    }
-
-    function renderAdminMenu() {
-      const menu = getMenu();
-      const box = document.getElementById("adminMenuList");
-      box.innerHTML = "";
-      menu.forEach((item, idx) => {
-        const row = document.createElement("div");
-        row.className = "flex items-center gap-2";
-        row.innerHTML = `
-          <input value="${item.name}" onchange="updateMenuItem(${idx}, 'name', this.value)" class="flex-1 px-2.5 py-1.5 rounded-xl border text-xs" />
-          <input type="number" value="${item.price}" onchange="updateMenuItem(${idx}, 'price', Number(this.value))" class="w-20 px-2.5 py-1.5 rounded-xl border text-xs" />
-          <button onclick="deleteMenuItem(${idx})" class="px-2.5 py-1.5 rounded-xl bg-red-100 text-red-700 text-xs font-bold">✕</button>
-        `;
-        box.appendChild(row);
-      });
-    }
-
-    function updateMenuItem(idx, field, val) {
-      const menu = getMenu();
-      menu[idx][field] = field === "price" ? Math.max(0, val || 0) : val;
-      setMenu(menu);
-    }
-
-    function deleteMenuItem(idx) {
-      const menu = getMenu();
-      menu.splice(idx, 1);
-      setMenu(menu);
-      renderAdminMenu();
-    }
-
-    function addMenuItem() {
-      const name = document.getElementById("newItemName").value.trim();
-      const price = Number(document.getElementById("newItemPrice").value);
-      if (!name || price < 0) return alert("பெயர் மற்றும் விலை உள்ளிடவும்.");
-      const menu = getMenu();
-      menu.push({ id: "item_" + Date.now(), name, price });
-      setMenu(menu);
-      document.getElementById("newItemName").value = "";
-      document.getElementById("newItemPrice").value = "";
-      renderAdminMenu();
-    }
-
-    function uploadBankQr(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const s = getSettings();
-        s.bankQrDataUrl = reader.result;
-        setSettings(s);
-        renderAllQrs();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function saveSettings() {
-      const s = getSettings();
-      s.upiId = document.getElementById("upiIdInput").value.trim() || s.upiId;
-      s.payeeName = document.getElementById("payeeNameInput").value.trim() || s.payeeName;
-      s.cloudUrl = document.getElementById("cloudUrlInput").value.trim();
-      s.ownerId = document.getElementById("ownerIdSetting").value.trim() || s.ownerId;
-      s.ownerPin = document.getElementById("ownerPinSetting").value.trim() || s.ownerPin;
-      setSettings(s);
-      renderAllQrs();
-      alert("Settings சேமிக்கப்பட்டது!");
-    }
-
-    function renderAllQrs() {
-      const s = getSettings();
-      const base = `${window.location.origin}${window.location.pathname}`;
-      const staffUrl = `${base}?mode=staff`;
-      const customerUrl = `${base}?mode=customer`;
-      const upiUrl = `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.payeeName)}&cu=INR`;
-
-      ["qrStaffBox", "qrCustomerBox", "qrUpiBox", "mergedCustomerQr", "mergedUpiQr"].forEach(id => {
-        document.getElementById(id).innerHTML = "";
-      });
-
-      new QRCode(document.getElementById("qrStaffBox"), { text: staffUrl, width: 84, height: 84 });
-      new QRCode(document.getElementById("qrCustomerBox"), { text: customerUrl, width: 84, height: 84 });
-      new QRCode(document.getElementById("mergedCustomerQr"), { text: customerUrl, width: 118, height: 118 });
-
-      const adminPreview = document.getElementById("adminBankQrPreview");
-      const mergedImg = document.getElementById("mergedBankQrImg");
-      const qrUpiBox = document.getElementById("qrUpiBox");
-      const mergedUpiQr = document.getElementById("mergedUpiQr");
-
-      if (s.bankQrDataUrl) {
-        qrUpiBox.classList.add("hidden");
-        mergedUpiQr.classList.add("hidden");
-        adminPreview.src = s.bankQrDataUrl;
-        adminPreview.classList.remove("hidden");
-        mergedImg.src = s.bankQrDataUrl;
-        mergedImg.classList.remove("hidden");
-      } else {
-        adminPreview.classList.add("hidden");
-        mergedImg.classList.add("hidden");
-        qrUpiBox.classList.remove("hidden");
-        mergedUpiQr.classList.remove("hidden");
-        new QRCode(qrUpiBox, { text: upiUrl, width: 84, height: 84 });
-        new QRCode(mergedUpiQr, { text: upiUrl, width: 118, height: 118 });
-      }
-      document.getElementById("adminUpiText").textContent = s.upiId;
-    }
-
-    async function buildMergedStickerCanvas() {
-      renderAllQrs();
-      const s = getSettings();
-      const canvas = document.getElementById("mergedStickerCanvas");
-      const ctx = canvas.getContext("2d");
-      canvas.width = 900;
-      canvas.height = 520;
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
-
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 34px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`${s.payeeName || "Tea Shop"} — Smart QR`, canvas.width / 2, 74);
-
-      const loadImage = (src) => new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-
-      const appCanvas = document.querySelector("#mergedCustomerQr canvas");
-      const upiCanvas = document.querySelector("#mergedUpiQr canvas");
-      const leftImg = appCanvas ? await loadImage(appCanvas.toDataURL("image/png")) : null;
-      const rightImg = s.bankQrDataUrl
-        ? await loadImage(s.bankQrDataUrl)
-        : (upiCanvas ? await loadImage(upiCanvas.toDataURL("image/png")) : null);
-
-      ctx.font = "bold 22px sans-serif";
-      ctx.fillStyle = "#0369a1";
-      ctx.fillText("1. Menu / Order QR", 240, 135);
-      if (leftImg) ctx.drawImage(leftImg, 115, 155, 250, 250);
-
-      ctx.fillStyle = "#047857";
-      ctx.fillText("2. UPI / GPay QR", 660, 135);
-      if (rightImg) ctx.drawImage(rightImg, 535, 155, 250, 250);
-
-      ctx.fillStyle = "#334155";
-      ctx.font = "20px sans-serif";
-      ctx.fillText(`UPI: ${s.upiId}`, canvas.width / 2, 462);
-
-      const dataUrl = canvas.toDataURL("image/png");
-      document.getElementById("mergedOverviewImg").src = dataUrl;
-      document.getElementById("downloadMergedSticker").href = dataUrl;
-      return dataUrl;
-    }
-
-    async function openStickerOverview() {
-      await buildMergedStickerCanvas();
-      document.getElementById("stickerOverviewModal").classList.remove("hidden");
-    }
-    function closeStickerOverview() {
-      document.getElementById("stickerOverviewModal").classList.add("hidden");
-    }
-
-    function buildItemTotals(list) {
-      const counts = {};
-      list.forEach(o => {
-        (o.items || "").split(",").forEach(part => {
-          const clean = part.trim();
-          if (!clean) return;
-          const m = clean.match(/^(.*?)\s*x(\d+)$/i);
-          if (m) counts[m[1].trim()] = (counts[m[1].trim()] || 0) + (Number(m[2]) || 0);
-          else counts[clean] = (counts[clean] || 0) + 1;
-        });
-      });
-      const entries = Object.entries(counts);
-      return entries.length ? entries.map(([k, v]) => `${k}: ${v}`).join(" • ") : "இன்னும் பதிவு இல்லை";
-    }
-
-    function clearOrdersByType(type) {
-      setOrders(getOrders().filter(o => o.type !== type));
-      renderOrders();
-    }
-
-    function resetAllOrders() {
-      if (confirm("இன்றைய அனைத்து Staff & Customer கணக்குகளையும் Reset செய்யவா?")) {
-        setOrders([]);
-        renderOrders();
-      }
-    }
-
-    function renderOrders() {
-      const orders = getOrders();
-      const staffList = orders.filter(o => o.type === "staff");
-      const customerList = orders.filter(o => o.type !== "staff");
-      const revenue = customerList.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-
-      document.getElementById("staffOrderCount").textContent = staffList.length;
-      document.getElementById("customerOrderCount").textContent = customerList.length;
-      document.getElementById("customerRevenueTotal").textContent = `₹${revenue}`;
-
-      document.getElementById("overallItemsSummary").textContent = buildItemTotals(orders);
-      document.getElementById("staffOrdersSummary").textContent = `மொத்தம்: ${buildItemTotals(staffList)}`;
-      document.getElementById("customerOrdersSummary").textContent = `மொத்தம்: ${buildItemTotals(customerList)}`;
-
-      document.getElementById("staffOrdersBox").innerHTML = staffList.length
-        ? staffList.map(o => `
-            <div class="p-3 rounded-2xl bg-slate-50 border flex justify-between items-center">
-              <div>
-                <p class="font-bold text-slate-800">${o.by}</p>
-                <p class="text-slate-600">${o.items}</p>
-                <p class="text-[10px] text-slate-400">${o.time}</p>
-              </div>
-              <span class="font-extrabold text-sky-700 text-xs">Staff</span>
-            </div>
-          `).join("")
-        : `<p class="text-slate-400">Staff ஆர்டர்கள் இல்லை.</p>`;
-
-      document.getElementById("customerOrdersBox").innerHTML = customerList.length
-        ? customerList.map(o => `
-            <div class="p-3 rounded-2xl bg-slate-50 border flex justify-between items-center">
-              <div>
-                <p class="font-bold text-slate-800">${o.by}</p>
-                <p class="text-slate-600">${o.items}</p>
-                <p class="text-[10px] text-slate-400">${o.time} • ${o.status || ""}</p>
-              </div>
-              <span class="font-extrabold text-emerald-700 text-sm">₹${o.total || 0}</span>
-            </div>
-          `).join("")
-        : `<p class="text-slate-400">Customer ஆர்டர்கள் இல்லை.</p>`;
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const params = new URLSearchParams(window.location.search);
-      const mode = params.get("mode");
-      const ownerSaved = localStorage.getItem(KEYS.owner);
-      const staffSaved = JSON.parse(localStorage.getItem(KEYS.staff) || "null");
-
-      if (params.get("owner") === "1") {
-        document.getElementById("ownerLoginCard").classList.remove("hidden");
-        return;
-      }
-      if (ownerSaved) return openShopView();
-      if (mode === "customer") return openOrderView("customer");
-      if (mode === "staff") return openOrderView("staff", staffSaved);
-      if (staffSaved) return openOrderView("staff", staffSaved);
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+    const defaultState = () => ({
+      adminPass: "admin123",
+      upiId: "teashop@okaxis",
+      quota: { teas: 2, snacks: 1 },
+      menu: [
+        { id: "tea", name: "டீ (Tea)", category: "tea", price: 15 },
+        { id: "coffee", name: "காபி (Coffee)", category: "tea", price: 20 },
+        { id: "vadai", name: "வாழப்பூ வடை", category: "snack", price: 15 },
+        { id: "paniyaram", name: "குழி பணியாரம்", category: "snack", price: 25 }
+      ],
+      staffLogs: {},
+      customerLogs: [],
+      upiQrDataUrl: ""
     });
+
+    let state = JSON.parse(localStorage.getItem("teaShopState_v1") || "null") || defaultState();
+    let activeStaff = JSON.parse(localStorage.getItem("teaShopActiveStaff_v1") || "null");
+    let cart = {};
+    let scanStream = null;
+    let scanRaf = null;
+    let cloudEnabled = false;
+
+    if (FIREBASE_CONFIG) {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js");
+      const { getFirestore, doc, setDoc, onSnapshot } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js");
+      const app = initializeApp(FIREBASE_CONFIG);
+      const db = getFirestore(app);
+      cloudEnabled = true;
+      document.getElementById("syncBadge").textContent = "Firebase Live";
+
+      const shopRef = doc(db, "shops", SHOP_ID);
+      onSnapshot(shopRef, (snap) => {
+        if (snap.exists()) {
+          state = { ...defaultState(), ...snap.data() };
+          localStorage.setItem("teaShopState_v1", JSON.stringify(state));
+          if (activeStaff) renderStaff();
+          if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
+        }
+      });
+      window._saveCloud = async () => {
+        await setDoc(shopRef, {
+          adminPass: state.adminPass,
+          upiId: state.upiId,
+          quota: state.quota,
+          menu: state.menu,
+          staffLogs: state.staffLogs,
+          customerLogs: state.customerLogs
+        }, { merge: true });
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem("teaShopState_v1", JSON.stringify(state));
+      if (cloudEnabled && window._saveCloud) window._saveCloud();
+    }
+
+    function applyLang() {
+      const l = document.getElementById("langSelect").value;
+      const d = I18N[l] || I18N.ta;
+      document.getElementById("t_title").textContent = d.title;
+      document.getElementById("btnHome").textContent = d.home;
+      document.getElementById("btnCustomer").textContent = d.customer;
+      document.getElementById("h_staff").textContent = d.staff;
+      document.getElementById("h_admin").textContent = d.admin;
+      document.getElementById("h_cust").textContent = d.cust;
+      document.getElementById("btnStaffLogin").textContent = d.staffLogin;
+      document.getElementById("btnOpenMenu").textContent = d.openMenu;
+    }
+
+    function getCustomerMenuUrl() {
+      const base = window.location.href.split("?")[0];
+      return `${base}?mode=customer&shop=${encodeURIComponent(SHOP_ID)}`;
+    }
+
+    async function renderStaffQr() {
+      const canvas = document.getElementById("staffQrCanvas");
+      if (window.QRCode && canvas) {
+        await QRCode.toCanvas(canvas, STAFF_QR_PAYLOAD, { width: 200, margin: 2 });
+      }
+    }
+
+    window.showView = function(name) {
+      ["home", "staff", "customer", "admin"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+      });
+      if (name !== "staff") stopStaffScanner();
+      if (name === "staff") renderStaff();
+      if (name === "customer") renderCustomerMenu();
+      if (name === "admin") { renderAdmin(); renderStaffQr(); mergeQrCodes(); }
+    };
+
+    window.loginStaff = function() {
+      const name = document.getElementById("staffName").value.trim();
+      const id = document.getElementById("staffId").value.trim();
+      if (!name || !id) return alert("பெயர் மற்றும் ID நம்பர் உள்ளிடவும்.");
+      activeStaff = { name, id };
+      localStorage.setItem("teaShopActiveStaff_v1", JSON.stringify(activeStaff));
+      showView("staff");
+    };
+
+    window.logoutStaff = function() {
+      activeStaff = null;
+      localStorage.removeItem("teaShopActiveStaff_v1");
+      showView("home");
+    };
+
+    function getStaffEntry(date, staff) {
+      state.staffLogs[date] = state.staffLogs[date] || {};
+      if (!state.staffLogs[date][staff.id]) {
+        state.staffLogs[date][staff.id] = { name: staff.name, teas: 0, snacks: 0 };
+      }
+      return state.staffLogs[date][staff.id];
+    }
+
+    function renderStaff() {
+      if (!activeStaff) return showView("home");
+      const entry = getStaffEntry(todayKey(), activeStaff);
+      document.getElementById("staffWelcome").textContent = `${activeStaff.name} (ID: ${activeStaff.id})`;
+      document.getElementById("staffQuotaStatus").textContent =
+        `இன்று: டீ ${entry.teas}/${state.quota.teas} | ஸ்நாக்ஸ் ${entry.snacks}/${state.quota.snacks}`;
+    }
+
+    window.startStaffScanner = async function() {
+      const box = document.getElementById("scannerBox");
+      const video = document.getElementById("qrVideo");
+      const canvas = document.getElementById("scanCanvas");
+      const ctx = canvas.getContext("2d");
+      box.classList.remove("hidden");
+
+      try {
+        scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = scanStream;
+        await video.play();
+
+        const tick = () => {
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(img.data, img.width, img.height);
+            if (code && code.data === STAFF_QR_PAYLOAD) {
+              stopStaffScanner();
+              applyStaffClaim(document.getElementById("claimKind").value);
+              return;
+            }
+          }
+          scanRaf = requestAnimationFrame(tick);
+        };
+        scanRaf = requestAnimationFrame(tick);
+      } catch (e) {
+        document.getElementById("staffMsg").innerHTML = `<span class="warn">கேமரா அனுமதி தேவை (HTTPS-இல் திறக்கவும்).</span>`;
+      }
+    };
+
+    window.stopStaffScanner = function() {
+      if (scanRaf) cancelAnimationFrame(scanRaf);
+      if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+      scanStream = null;
+      document.getElementById("scannerBox").classList.add("hidden");
+    };
+
+    function applyStaffClaim(kind) {
+      const entry = getStaffEntry(todayKey(), activeStaff);
+      const msg = document.getElementById("staffMsg");
+      if (kind === "tea") {
+        if (entry.teas >= state.quota.teas) {
+          msg.innerHTML = `<span class="warn">உங்கள் இன்றைய டீ கணக்கு முடிந்துவிட்டது!</span>`;
+          return;
+        }
+        entry.teas += 1;
+      } else {
+        if (entry.snacks >= state.quota.snacks) {
+          msg.innerHTML = `<span class="warn">உங்கள் இன்றைய ஸ்நாக்ஸ் கணக்கு முடிந்துவிட்டது!</span>`;
+          return;
+        }
+        entry.snacks += 1;
+      }
+      saveState();
+      msg.innerHTML = `<span class="ok">QR ஸ்கேன் வெற்றிகரமாக பதிவாகிவிட்டது!</span>`;
+      renderStaff();
+    }
+
+    window.loginAdmin = function() {
+      if (document.getElementById("adminPass").value !== state.adminPass) return alert("தவறான Password.");
+      showView("admin");
+    };
+
+    window.switchAdminTab = function(tab, el) {
+      ["overall", "staff", "customer", "qr", "settings"].forEach(t => {
+        document.getElementById("admin-" + t).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".tab").forEach(b => b.classList.add("secondary"));
+      el.classList.remove("secondary");
+      if (tab === "qr") { renderStaffQr(); mergeQrCodes(); }
+      renderAdmin();
+    };
+
+    function renderCustomerMenu() {
+      document.getElementById("upiIdInput").value = state.upiId || "";
+      document.getElementById("customerMenuList").innerHTML = state.menu.map(item => `
+        <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
+          <div><b>${item.name}</b> — ₹${item.price}</div>
+          <div class="row">
+            <button class="secondary" onclick="changeQty('${item.id}', -1)">-</button>
+            <span>${cart[item.id] || 0}</span>
+            <button onclick="changeQty('${item.id}', 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+      updateCartTotal();
+    }
+
+    window.changeQty = function(id, delta) {
+      cart[id] = Math.max(0, (cart[id] || 0) + delta);
+      renderCustomerMenu();
+    };
+
+    function updateCartTotal() {
+      const total = state.menu.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
+      document.getElementById("cartTotal").textContent = total;
+      return total;
+    }
+
+    window.saveUpiId = function() {
+      state.upiId = document.getElementById("upiIdInput").value.trim();
+      saveState();
+      alert("UPI ID சேமிக்கப்பட்டது.");
+    };
+
+    window.copyUpiId = function() {
+      const upi = state.upiId || "teashop@okaxis";
+      if (navigator.clipboard) navigator.clipboard.writeText(upi);
+      alert("UPI ID Copied: " + upi);
+    };
+
+    window.checkoutCustomer = function() {
+      const total = updateCartTotal();
+      if (total <= 0) return alert("குறைந்தது ஒரு ஐட்டமாவது தேர்ந்தெடுக்கவும்.");
+      const parts = state.menu.filter(i => (cart[i.id] || 0) > 0).map(i => `${i.name} x${cart[i.id]}`);
+      state.customerLogs.unshift({ date: todayKey(), time: new Date().toLocaleTimeString(), itemsText: parts.join(", "), amount: total });
+      saveState();
+
+      const upi = state.upiId || "teashop@okaxis";
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent("Tea Shop")}&am=${total}&cu=INR`;
+
+      document.getElementById("paymentFallbackBox").classList.remove("hidden");
+      document.getElementById("payAmountText").textContent = total;
+      document.getElementById("payUpiText").textContent = upi;
+      const linkEl = document.getElementById("upiDirectLink");
+      linkEl.href = upiUrl;
+
+      const imgEl = document.getElementById("payQrPreview");
+      if (state.upiQrDataUrl) {
+        imgEl.src = state.upiQrDataUrl;
+        imgEl.style.display = "block";
+      } else {
+        imgEl.style.display = "none";
+      }
+
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (!isIOS) {
+        window.location.href = upiUrl;
+      }
+    };
+
+    function renderAdmin() {
+      const d = todayKey();
+      const staffRows = Object.entries(state.staffLogs[d] || {});
+      const staffTeas = staffRows.reduce((s, [, v]) => s + v.teas, 0);
+      const staffSnacks = staffRows.reduce((s, [, v]) => s + v.snacks, 0);
+      const custOrders = state.customerLogs.filter(c => c.date === d);
+      const custAmt = custOrders.reduce((s, c) => s + c.amount, 0);
+
+      document.getElementById("overallBody").innerHTML = `
+        <tr><td>Tea / Drinks</td><td>${staffTeas}</td><td>${custOrders.length} orders</td><td>${staffTeas + custOrders.length}</td></tr>
+        <tr><td>Snacks</td><td>${staffSnacks}</td><td>₹${custAmt} sales</td><td>${staffSnacks}</td></tr>
+      `;
+      document.getElementById("staffReportBody").innerHTML = staffRows.length
+        ? staffRows.map(([id, v]) => `<tr><td>${v.name}</td><td>${id}</td><td>${v.teas}</td><td>${v.snacks}</td><td>${v.teas >= state.quota.teas && v.snacks >= state.quota.snacks ? '<span class="warn">Limit Done</span>' : '<span class="ok">Active</span>'}</td></tr>`).join("")
+        : `<tr><td colspan="5">இன்று ஸ்டாஃப் பதிவு இல்லை.</td></tr>`;
+      document.getElementById("customerReportBody").innerHTML = custOrders.length
+        ? custOrders.map(c => `<tr><td>${c.time}</td><td>${c.itemsText}</td><td>₹${c.amount}</td></tr>`).join("")
+        : `<tr><td colspan="3">இன்று கஸ்டமர் ஆர்டர் இல்லை.</td></tr>`;
+
+      document.getElementById("maxTeas").value = state.quota.teas;
+      document.getElementById("maxSnacks").value = state.quota.snacks;
+      document.getElementById("adminMenuList").innerHTML = state.menu.map((m, idx) => `
+        <div class="row" style="margin-bottom:6px">
+          <span style="min-width:170px"><b>${m.name}</b> (${m.category})</span>
+          <input type="number" value="${m.price}" onchange="updatePrice(${idx}, this.value)" style="width:90px" />
+          <button class="danger" onclick="deleteMenuItem(${idx})">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    window.saveQuota = function() {
+      state.quota.teas = Math.max(0, Number(document.getElementById("maxTeas").value || 0));
+      state.quota.snacks = Math.max(0, Number(document.getElementById("maxSnacks").value || 0));
+      saveState();
+      alert("Quota அப்டேட் ஆகிவிட்டது.");
+    };
+
+    window.addMenuItem = function() {
+      const name = document.getElementById("newItemName").value.trim();
+      const category = document.getElementById("newItemCategory").value;
+      const price = Number(document.getElementById("newItemPrice").value || 0);
+      if (!name || price <= 0) return alert("பெயர் மற்றும் விலை சரியாக உள்ளிடவும்.");
+      state.menu.push({ id: "item_" + Date.now(), name, category, price });
+      saveState();
+      renderAdmin();
+    };
+
+    window.updatePrice = function(idx, val) { state.menu[idx].price = Math.max(0, Number(val || 0)); saveState(); };
+    window.deleteMenuItem = function(idx) { state.menu.splice(idx, 1); saveState(); renderAdmin(); };
+
+    window.mergeQrCodes = async function() {
+      const canvas = document.getElementById("mergedQrCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const appQrCanvas = document.createElement("canvas");
+      if (window.QRCode) await QRCode.toCanvas(appQrCanvas, getCustomerMenuUrl(), { width: 220, margin: 2 });
+      ctx.drawImage(appQrCanvas, 35, 35, 220, 220);
+
+      ctx.strokeStyle = "#3b1f12";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(345, 35, 220, 220);
+
+      const file = document.getElementById("qrCameraInput").files[0] || document.getElementById("qrGalleryInput").files[0];
+      const paintLabels = () => {
+        ctx.fillStyle = "#2b1d14";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText("1. APP MENU QR", 90, 278);
+        ctx.fillText("2. SHOP UPI QR", 405, 278);
+        ctx.fillText("MERGED: MENU + UPI", 225, 306);
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          state.upiQrDataUrl = e.target.result;
+          saveState();
+          const img = new Image();
+          img.onload = () => { ctx.drawImage(img, 345, 35, 220, 220); paintLabels(); };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else if (state.upiQrDataUrl) {
+        const img = new Image();
+        img.onload = () => { ctx.drawImage(img, 345, 35, 220, 220); paintLabels(); };
+        img.src = state.upiQrDataUrl;
+      } else {
+        ctx.fillStyle = "#6e5647";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("Upload / Capture UPI QR", 382, 150);
+        paintLabels();
+      }
+    };
+
+    window.downloadMergedQr = function() {
+      const a = document.createElement("a");
+      a.download = "t-shop-merged-qr.png";
+      a.href = document.getElementById("mergedQrCanvas").toDataURL("image/png");
+      a.click();
+    };
+
+    document.getElementById("langSelect").addEventListener("change", applyLang);
+    applyLang();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "customer") {
+      showView("customer");
+    } else if (activeStaff) {
+      showView("staff");
+    } else {
+      showView("home");
+    }
   </script>
 </body>
 </html>
