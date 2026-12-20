@@ -39,6 +39,9 @@
     video { width: 100%; max-width: 360px; border-radius: 12px; border: 2px solid var(--accent); background: #000; }
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #264d36; color: #d8f8e5; }
     .pay-box { margin-top: 14px; padding: 14px; border: 1px dashed var(--accent); border-radius: 12px; background: #fffaf4; }
+    .qr-pair { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 14px; }
+    .qr-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; background: #fffaf4; }
+    .qr-box img, .qr-box canvas { max-width: 200px; width: 100%; height: auto; border-radius: 8px; }
   </style>
 </head>
 <body>
@@ -57,7 +60,7 @@
       <select id="langSelect" aria-label="Language">
         <option value="ta">தமிழ்</option>
         <option value="en">English</option>
-        <option value="ml">മലയാളம்</option>
+        <option value="ml">മലയാളം</option>
         <option value="kn">ಕನ್ನಡ</option>
         <option value="te">తెలుగు</option>
       </select>
@@ -184,9 +187,25 @@
       </div>
 
       <div id="admin-qr" class="card hidden">
-        <h3>1. Staff Only QR Code (ஸ்டாஃப் ஸ்கேன் செய்ய)</h3>
-        <p class="note">இதை கடையில் ஒட்டி வைக்கவும். ஸ்டாஃப் இந்த QR-ஐ ஸ்கேன் செய்தால் மட்டுமே கணக்கு பதிவாகும்.</p>
-        <canvas id="staffQrCanvas" width="220" height="220" style="border:1px solid var(--line);border-radius:10px;margin-bottom:14px"></canvas>
+        <h3>1. தனித்தனி QR Codes (Staff & Customer Menu)</h3>
+        <div class="qr-pair">
+          <div class="qr-box">
+            <div><b>Staff Only QR Code</b></div>
+            <p class="note">ஸ்டாஃப் ஸ்கேன் செய்ய</p>
+            <canvas id="staffQrCanvas" width="220" height="220"></canvas>
+            <div class="row" style="justify-content:center;margin-top:8px">
+              <button class="secondary" onclick="downloadCanvas('staffQrCanvas', 'staff-qr.png')">Download Staff QR</button>
+            </div>
+          </div>
+          <div class="qr-box">
+            <div><b>Customer Menu QR Code</b></div>
+            <p class="note">கஸ்டமர் மெனு ஸ்கேன் செய்ய</p>
+            <canvas id="menuQrCanvas" width="220" height="220"></canvas>
+            <div class="row" style="justify-content:center;margin-top:8px">
+              <button class="secondary" onclick="downloadCanvas('menuQrCanvas', 'customer-menu-qr.png')">Download Menu QR</button>
+            </div>
+          </div>
+        </div>
 
         <h3>2. Customer Menu QR + Shop UPI QR Merge</h3>
         <p class="note">போட்டோ எடுத்து அல்லது கேலரியில் இருந்து UPI QR சேர்த்து, <b>Submit & Merge QR</b> அழுத்தவும்.</p>
@@ -194,7 +213,7 @@
           <input type="file" id="qrCameraInput" accept="image/*" capture="environment" />
           <input type="file" id="qrGalleryInput" accept="image/*" />
           <button onclick="mergeQrCodes()">Submit & Merge QR</button>
-          <button class="secondary" onclick="downloadMergedQr()">Download PNG</button>
+          <button class="secondary" onclick="downloadCanvas('mergedQrCanvas', 't-shop-merged-qr.png')">Download PNG</button>
         </div>
         <canvas id="mergedQrCanvas" width="600" height="320" style="max-width:100%;border:1px solid var(--line);border-radius:12px"></canvas>
       </div>
@@ -221,7 +240,6 @@
   </main>
 
   <script type="module">
-    // 1000+ Live Sync: Firebase Console -> Project Settings -> Config இங்கே போடுங்கள்
     const FIREBASE_CONFIG = null;
     const SHOP_ID = "tshop_main";
     const STAFF_QR_PAYLOAD = `TSHOP_STAFF_SCAN:${SHOP_ID}`;
@@ -309,12 +327,58 @@
       return `${base}?mode=customer&shop=${encodeURIComponent(SHOP_ID)}`;
     }
 
-    async function renderStaffQr() {
-      const canvas = document.getElementById("staffQrCanvas");
-      if (window.QRCode && canvas) {
-        await QRCode.toCanvas(canvas, STAFF_QR_PAYLOAD, { width: 200, margin: 2 });
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function drawQrToCanvas(canvasId, text, size = 220) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (window.QRCode && typeof QRCode.toCanvas === "function") {
+        try {
+          const temp = document.createElement("canvas");
+          await QRCode.toCanvas(temp, text, { width: size, margin: 2 });
+          ctx.drawImage(temp, 0, 0, canvas.width, canvas.height);
+          return;
+        } catch (_) {}
+      }
+
+      const fallbackUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+      try {
+        const img = await loadImage(fallbackUrl);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      } catch (_) {
+        ctx.fillStyle = "#b42318";
+        ctx.font = "13px sans-serif";
+        ctx.fillText("QR load failed (check internet)", 14, 110);
       }
     }
+
+    async function renderBothQrs() {
+      await Promise.all([
+        drawQrToCanvas("staffQrCanvas", STAFF_QR_PAYLOAD, 220),
+        drawQrToCanvas("menuQrCanvas", getCustomerMenuUrl(), 220)
+      ]);
+    }
+
+    window.downloadCanvas = function(canvasId, filename) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const a = document.createElement("a");
+      a.download = filename;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    };
 
     window.showView = function(name) {
       ["home", "staff", "customer", "admin"].forEach(v => {
@@ -323,7 +387,7 @@
       if (name !== "staff") stopStaffScanner();
       if (name === "staff") renderStaff();
       if (name === "customer") renderCustomerMenu();
-      if (name === "admin") { renderAdmin(); renderStaffQr(); mergeQrCodes(); }
+      if (name === "admin") { renderAdmin(); renderBothQrs(); mergeQrCodes(); }
     };
 
     window.loginStaff = function() {
@@ -429,7 +493,7 @@
       });
       document.querySelectorAll(".tab").forEach(b => b.classList.add("secondary"));
       el.classList.remove("secondary");
-      if (tab === "qr") { renderStaffQr(); mergeQrCodes(); }
+      if (tab === "qr") { renderBothQrs(); mergeQrCodes(); }
       renderAdmin();
     };
 
@@ -484,8 +548,7 @@
       document.getElementById("paymentFallbackBox").classList.remove("hidden");
       document.getElementById("payAmountText").textContent = total;
       document.getElementById("payUpiText").textContent = upi;
-      const linkEl = document.getElementById("upiDirectLink");
-      linkEl.href = upiUrl;
+      document.getElementById("upiDirectLink").href = upiUrl;
 
       const imgEl = document.getElementById("payQrPreview");
       if (state.upiQrDataUrl) {
@@ -495,8 +558,7 @@
         imgEl.style.display = "none";
       }
 
-      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-      if (!isIOS) {
+      if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         window.location.href = upiUrl;
       }
     };
@@ -558,15 +620,13 @@
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const appQrCanvas = document.createElement("canvas");
-      if (window.QRCode) await QRCode.toCanvas(appQrCanvas, getCustomerMenuUrl(), { width: 220, margin: 2 });
-      ctx.drawImage(appQrCanvas, 35, 35, 220, 220);
+      await drawQrToCanvas("menuQrCanvas", getCustomerMenuUrl(), 220);
+      ctx.drawImage(document.getElementById("menuQrCanvas"), 35, 35, 220, 220);
 
       ctx.strokeStyle = "#3b1f12";
       ctx.lineWidth = 2;
       ctx.strokeRect(345, 35, 220, 220);
 
-      const file = document.getElementById("qrCameraInput").files[0] || document.getElementById("qrGalleryInput").files[0];
       const paintLabels = () => {
         ctx.fillStyle = "#2b1d14";
         ctx.font = "bold 14px sans-serif";
@@ -575,33 +635,27 @@
         ctx.fillText("MERGED: MENU + UPI", 225, 306);
       };
 
+      const file = document.getElementById("qrCameraInput").files[0] || document.getElementById("qrGalleryInput").files[0];
       if (file) {
         const reader = new FileReader();
-        reader.onload = e => {
+        reader.onload = async e => {
           state.upiQrDataUrl = e.target.result;
           saveState();
-          const img = new Image();
-          img.onload = () => { ctx.drawImage(img, 345, 35, 220, 220); paintLabels(); };
-          img.src = e.target.result;
+          const img = await loadImage(e.target.result);
+          ctx.drawImage(img, 345, 35, 220, 220);
+          paintLabels();
         };
         reader.readAsDataURL(file);
       } else if (state.upiQrDataUrl) {
-        const img = new Image();
-        img.onload = () => { ctx.drawImage(img, 345, 35, 220, 220); paintLabels(); };
-        img.src = state.upiQrDataUrl;
+        const img = await loadImage(state.upiQrDataUrl);
+        ctx.drawImage(img, 345, 35, 220, 220);
+        paintLabels();
       } else {
         ctx.fillStyle = "#6e5647";
         ctx.font = "14px sans-serif";
         ctx.fillText("Upload / Capture UPI QR", 382, 150);
         paintLabels();
       }
-    };
-
-    window.downloadMergedQr = function() {
-      const a = document.createElement("a");
-      a.download = "t-shop-merged-qr.png";
-      a.href = document.getElementById("mergedQrCanvas").toDataURL("image/png");
-      a.click();
     };
 
     document.getElementById("langSelect").addEventListener("change", applyLang);
