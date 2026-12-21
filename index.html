@@ -270,6 +270,16 @@
           </div>
           <div id="adminMenuList"></div>
         </div>
+
+        <!-- 4. Daily Reset -->
+        <div class="box-sub">
+          <h4>இன்றைய கணக்கு Reset (புதிய நாள் / ஷிப்ட்)</h4>
+          <p class="note">நாள் மாறும்போது தானாகவே 0-லிருந்து தொடங்கும். இடையிலேயே ரீசெட் செய்ய வேண்டுமானால் கீழே உள்ள பட்டனைப் பயன்படுத்தவும்.</p>
+          <div class="row">
+            <button class="secondary" onclick="resetTodayStaff()">Reset Today Staff Only</button>
+            <button class="warnbtn" onclick="resetTodayAll()">Reset Today All (Staff + Orders)</button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -803,6 +813,27 @@
       renderCustomerMenu();
     };
 
+    window.resetTodayStaff = function() {
+      const d = todayKey();
+      if (!confirm(`${d} தேதியின் ஸ்டாஃப் கோட்டா கணக்குகளை மட்டும் 0-க்கு ரீசெட் செய்யவா?`)) return;
+      delete state.staffLogs[d];
+      saveState();
+      renderAdmin();
+      alert("இன்றைய ஸ்டாஃப் கணக்கு ரீசெட் ஆகிவிட்டது.");
+    };
+
+    window.resetTodayAll = function() {
+      const d = todayKey();
+      if (!confirm(`${d} தேதியின் ஸ்டாஃப் கணக்கு + கஸ்டமர் ஆர்டர்கள் அனைத்தையும் அழிக்கவா?`)) return;
+      delete state.staffLogs[d];
+      state.customerLogs = state.customerLogs.filter(c => c.date !== d);
+      saveState();
+      document.getElementById("lastOrderBanner").classList.add("hidden");
+      document.getElementById("paymentFallbackBox").classList.add("hidden");
+      renderAdmin();
+      alert("இன்றைய கணக்கு முழுமையாக ரீசெட் ஆகிவிட்டது.");
+    };
+
     function renderAdmin() {
       const d = todayKey();
       const staffRows = Object.entries(state.staffLogs[d] || {});
@@ -878,7 +909,8 @@
     document.getElementById("langSelect").addEventListener("change", applyLanguage);
     applyLanguage();
 
-    if (state.customerLogs[0]) updateLastOrderBanner(state.customerLogs[0]);
+    const todayOrder = state.customerLogs.find(c => c.date === todayKey());
+    if (todayOrder) updateLastOrderBanner(todayOrder);
 
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "customer") showView("customer");
