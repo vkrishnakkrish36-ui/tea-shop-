@@ -252,7 +252,14 @@
   </div>
 
   <script type="module">
-    const FIREBASE_CONFIG = null; // Optional: paste Firebase config for cross-phone live sync
+    const FIREBASE_CONFIG= {
+  apiKey: "AIzaSyBPusXG_iN8-lS3MbpIl2p2Wwj1ZFewjq0",
+  authDomain: "tea-shop-app-2ffcd.firebaseapp.com",
+  projectId: "tea-shop-app-2ffcd",
+  storageBucket: "tea-shop-app-2ffcd.firebasestorage.app",
+  messagingSenderId: "657608090326",
+  appId: "1:657608090326:web:e56bc61a62ed1946ad9f77"
+};
     const SHOP_ID = "tshop_main";
     const STAFF_QR_PAYLOAD = `TSHOP_STAFF_SCAN:${SHOP_ID}`;
     const todayKey = () => new Date().toISOString().slice(0, 10);
