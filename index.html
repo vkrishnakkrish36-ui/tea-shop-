@@ -70,7 +70,6 @@
         <option value="kn">ಕನ್ನಡ</option>
       </select>
       <button class="secondary" onclick="showView('home')" id="btnHome">முகப்பு</button>
-      <button class="secondary" onclick="showView('customer')" id="btnCustomer">மெனு</button>
     </div>
   </header>
 
@@ -99,17 +98,10 @@
 
       <div class="card">
         <h3 id="hAdminLogin">ஷாப் கீப்பர் (Admin)</h3>
-        <p class="note"><span id="lblDemoPass">Demo password:</span> <b>admin123</b></p>
         <div class="row" style="margin-bottom:8px">
           <input id="adminPass" type="password" placeholder="Password" />
         </div>
         <button onclick="loginAdmin()">Admin Login</button>
-      </div>
-
-      <div class="card">
-        <h3 id="hCustMenu">கஸ்டமர் மெனு</h3>
-        <p class="note" id="lblLensNote">Google Lens-இல் Menu QR ஸ்கேன் செய்தால் நேராக மெனு வரும்.</p>
-        <button onclick="showView('customer')" id="btnOpenMenu">மெனு திறக்க</button>
       </div>
     </section>
 
@@ -137,14 +129,10 @@
       </div>
     </section>
 
-    <!-- CUSTOMER -->
+    <!-- CUSTOMER (QR link ?mode=customer&shop=tshop_main opens this) -->
     <section id="view-customer" class="hidden">
       <div class="card">
         <h3 id="hCustomerMenuTitle">Customer Menu</h3>
-        <div class="row" style="margin-bottom:10px">
-          <input id="upiIdInput" placeholder="Shop UPI ID (e.g. shop@okaxis)" />
-          <button class="secondary" onclick="saveUpiId()">UPI Save</button>
-        </div>
         <div id="customerMenuList"></div>
         <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
         <div class="row" style="justify-content:space-between">
@@ -169,6 +157,7 @@
     <section id="view-admin" class="hidden">
       <div class="tabs">
         <button class="tab active" onclick="switchAdminTab('customer', this)">Customer லிஸ்ட் & Amount QR</button>
+        <button class="tab secondary" onclick="switchAdminTab('menu', this)">Customer Menu</button>
         <button class="tab secondary" onclick="switchAdminTab('overall', this)">Overall கணக்கு</button>
         <button class="tab secondary" onclick="switchAdminTab('staff', this)">Staff லிஸ்ட்</button>
         <button class="tab secondary" onclick="switchAdminTab('qr', this)">Shop QR Codes</button>
@@ -190,6 +179,16 @@
           </thead>
           <tbody id="customerReportBody"></tbody>
         </table>
+      </div>
+
+      <div id="admin-menu" class="card hidden">
+        <h3>Shopkeeper Customer Menu (Order & Amount QR)</h3>
+        <div id="adminCustomerMenuList"></div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
+        <div class="row" style="justify-content:space-between">
+          <div><b>Total: ₹<span id="adminCartTotal">0</span></b></div>
+          <button onclick="payOrderFromAdmin()">Create Order & Amount QR</button>
+        </div>
       </div>
 
       <div id="admin-overall" class="card hidden">
@@ -230,6 +229,15 @@
 
       <div id="admin-settings" class="card hidden">
         <h3>Settings</h3>
+
+        <!-- 0. Shop UPI ID -->
+        <div class="box-sub">
+          <h4>Shop UPI ID (QR / Payment Account)</h4>
+          <div class="row">
+            <input id="upiIdInput" placeholder="Shop UPI ID (e.g. shop@okaxis)" style="min-width:240px" />
+            <button onclick="saveUpiId()">UPI Save</button>
+          </div>
+        </div>
 
         <!-- 1. Change Admin Password -->
         <div class="box-sub">
@@ -312,42 +320,37 @@
 
     const I18N = {
       ta: {
-        home: "முகப்பு", menu: "மெனு", lastOrder: "கடைசி ஆர்டர்:", staffLogin: "ஸ்டாஃப் லாகின்",
-        staffEnter: "உள்ளே செல்ல", adminLogin: "ஷாப் கீப்பர் (Admin)", demoPass: "Demo password:",
-        custMenu: "கஸ்டமர் மெனு", lensNote: "Google Lens-இல் Menu QR ஸ்கேன் செய்தால் நேராக மெனு வரும்.",
-        openMenu: "மெனு திறக்க", custMenuTitle: "Customer Menu",
+        home: "முகப்பு", lastOrder: "கடைசி ஆர்டர்:", staffLogin: "ஸ்டாஃப் லாகின்",
+        staffEnter: "உள்ளே செல்ல", adminLogin: "ஷாப் கீப்பர் (Admin)",
+        custMenuTitle: "Customer Menu",
         upiHint: "UPI ஆப் திறந்ததும் உள்ளே சென்று Scan QR தொட்டு, ஷாப்கீப்பரின் திரையில் உள்ள Amount QR-ஐ ஸ்கேன் செய்யவும்.",
         today: "இன்று", recorded: "பதிவாகிவிட்டது!", quotaDone: "இன்றைய கணக்கு முடிந்தது."
       },
       en: {
-        home: "Home", menu: "Menu", lastOrder: "Last Order:", staffLogin: "Staff Login",
-        staffEnter: "Enter", adminLogin: "Shopkeeper (Admin)", demoPass: "Demo password:",
-        custMenu: "Customer Menu", lensNote: "Scan Menu QR with Google Lens to open menu directly.",
-        openMenu: "Open Menu", custMenuTitle: "Customer Menu",
+        home: "Home", lastOrder: "Last Order:", staffLogin: "Staff Login",
+        staffEnter: "Enter", adminLogin: "Shopkeeper (Admin)",
+        custMenuTitle: "Customer Menu",
         upiHint: "After opening UPI app, tap Scan QR and scan the Amount QR on shopkeeper screen.",
         today: "Today", recorded: "Recorded!", quotaDone: "Daily quota reached."
       },
       te: {
-        home: "హోమ్", menu: "మెనూ", lastOrder: "చివరి ఆర్డర్:", staffLogin: "స్టాఫ్ లాగిన్",
-        staffEnter: "లోపలికి", adminLogin: "షాప్ కీపర్ (Admin)", demoPass: "Demo password:",
-        custMenu: "కస్టమర్ మెనూ", lensNote: "Google Lens తో Menu QR స్కాన్ చేస్తే మెనూ ఓపెన్ అవుతుంది.",
-        openMenu: "మెనూ తెరవండి", custMenuTitle: "Customer Menu",
+        home: "హోమ్", lastOrder: "చివరి ఆర్డర్:", staffLogin: "స్టాఫ్ లాగిన్",
+        staffEnter: "లోపలికి", adminLogin: "షాప్ కీపర్ (Admin)",
+        custMenuTitle: "Customer Menu",
         upiHint: "UPI యాప్ తెరిచి Scan QR ద్వారా షాప్ కీపర్ స్క్రీన్‌లోని Amount QR స్కాన్ చేయండి.",
         today: "ఈరోజు", recorded: "నమోదైంది!", quotaDone: "నేటి కోటా పూర్తయింది."
       },
       hi: {
-        home: "होम", menu: "मेनू", lastOrder: "आखिरी ऑर्डर:", staffLogin: "स्टाफ लॉगिन",
-        staffEnter: "अंदर जाएं", adminLogin: "दुकानदार (Admin)", demoPass: "Demo password:",
-        custMenu: "कस्टमर मेनू", lensNote: "Google Lens से Menu QR स्कैन करने पर मेनू खुलेगा।",
-        openMenu: "मेनू खोलें", custMenuTitle: "Customer Menu",
+        home: "होम", lastOrder: "आखिरी ऑर्डर:", staffLogin: "स्टाफ लॉगिन",
+        staffEnter: "अंदर जाएं", adminLogin: "दुकानदार (Admin)",
+        custMenuTitle: "Customer Menu",
         upiHint: "UPI ऐप खोलकर Scan QR से दुकानदार की स्क्रीन पर Amount QR स्कैन करें।",
         today: "आज", recorded: "दर्ज हो गया!", quotaDone: "आज का कोटा पूरा हुआ।"
       },
       kn: {
-        home: "ಮುಖಪುಟ", menu: "ಮೆನು", lastOrder: "ಕೊನೆಯ ಆರ್ಡರ್:", staffLogin: "ಸಿಬ್ಬಂದಿ ಲಾಗಿನ್",
-        staffEnter: "ಒಳಗೆ ಹೋಗಿ", adminLogin: "ಅಂಗಡಿ ಮಾಲೀಕ (Admin)", demoPass: "Demo password:",
-        custMenu: "ಗ್ರಾಹಕ ಮೆನು", lensNote: "Google Lens ಮೂಲಕ Menu QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿದರೆ ಮೆನು ತೆರೆಯುತ್ತದೆ.",
-        openMenu: "ಮೆನು ತೆರೆಯಿರಿ", custMenuTitle: "Customer Menu",
+        home: "ಮುಖಪುಟ", lastOrder: "ಕೊನೆಯ ಆರ್ಡರ್:", staffLogin: "ಸಿಬ್ಬಂದಿ ಲಾಗಿನ್",
+        staffEnter: "ಒಳಗೆ ಹೋಗಿ", adminLogin: "ಅಂಗಡಿ ಮಾಲೀಕ (Admin)",
+        custMenuTitle: "Customer Menu",
         upiHint: "UPI ಆ್ಯಪ್ ತೆರೆದು Scan QR ಮೂಲಕ ಅಂಗಡಿಯವರ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿರುವ Amount QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
         today: "ಇಂದು", recorded: "ದಾಖಲಾಗಿದೆ!", quotaDone: "ಇಂದಿನ ಕೋಟಾ ಮುಗಿದಿದೆ."
       }
@@ -431,15 +434,10 @@
       document.documentElement.lang = l;
       localStorage.setItem("teaShopLang", l);
       document.getElementById("btnHome").textContent = t.home;
-      document.getElementById("btnCustomer").textContent = t.menu;
       document.getElementById("lblLastOrder").textContent = t.lastOrder;
       document.getElementById("hStaffLogin").textContent = t.staffLogin;
       document.getElementById("btnStaffEnter").textContent = t.staffEnter;
       document.getElementById("hAdminLogin").textContent = t.adminLogin;
-      document.getElementById("lblDemoPass").textContent = t.demoPass;
-      document.getElementById("hCustMenu").textContent = t.custMenu;
-      document.getElementById("lblLensNote").textContent = t.lensNote;
-      document.getElementById("btnOpenMenu").textContent = t.openMenu;
       document.getElementById("hCustomerMenuTitle").textContent = t.custMenuTitle;
       document.getElementById("lblUpiHint").textContent = t.upiHint;
       renderClaimSelect();
@@ -621,6 +619,7 @@
 
     window.loginAdmin = function() {
       if (document.getElementById("adminPass").value !== state.adminPass) return alert("தவறான Password.");
+      document.getElementById("adminPass").value = "";
       showView("admin");
     };
 
@@ -637,7 +636,7 @@
     };
 
     window.switchAdminTab = function(tab, el) {
-      ["customer", "overall", "staff", "qr", "settings"].forEach(t => {
+      ["customer", "menu", "overall", "staff", "qr", "settings"].forEach(t => {
         document.getElementById("admin-" + t).classList.toggle("hidden", t !== tab);
       });
       document.querySelectorAll(".tab").forEach(b => b.classList.add("secondary"));
@@ -649,9 +648,8 @@
       renderAdmin();
     };
 
-    function renderCustomerMenu() {
-      document.getElementById("upiIdInput").value = state.upiId || "";
-      document.getElementById("customerMenuList").innerHTML = state.menu.map(item => `
+    function renderMenuRows(targetId, totalId) {
+      document.getElementById(targetId).innerHTML = state.menu.map(item => `
         <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
           <div><b>${item.name}</b> — ₹${item.price} <span class="note">(${item.category || "item"})</span></div>
           <div class="row">
@@ -661,19 +659,22 @@
           </div>
         </div>
       `).join("");
-      updateCartTotal();
+      const total = state.menu.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
+      document.getElementById(totalId).textContent = total;
+      return total;
+    }
+
+    function renderCustomerMenu() {
+      renderMenuRows("customerMenuList", "cartTotal");
     }
 
     window.changeQty = function(id, delta) {
       cart[id] = Math.max(0, (cart[id] || 0) + delta);
       renderCustomerMenu();
+      if (!document.getElementById("view-admin").classList.contains("hidden")) {
+        renderMenuRows("adminCustomerMenuList", "adminCartTotal");
+      }
     };
-
-    function updateCartTotal() {
-      const total = state.menu.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
-      document.getElementById("cartTotal").textContent = total;
-      return total;
-    }
 
     window.saveUpiId = function() {
       state.upiId = document.getElementById("upiIdInput").value.trim();
@@ -695,9 +696,12 @@
       document.getElementById("bannerUpiLink").href = upiUrl;
     }
 
-    window.payOrderCustomer = function() {
-      const total = updateCartTotal();
-      if (total <= 0) return alert("குறைந்தது ஒரு ஐட்டமாவது தேர்ந்தெடுக்கவும்.");
+    function createOrderFromCart(openUpiRedirect) {
+      const total = state.menu.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
+      if (total <= 0) {
+        alert("குறைந்தது ஒரு ஐட்டமாவது தேர்ந்தெடுக்கவும்.");
+        return null;
+      }
       const parts = state.menu.filter(i => (cart[i.id] || 0) > 0).map(i => `${i.name} x${cart[i.id]}`);
       const orderId = "ORD-" + Date.now().toString().slice(-6);
       const order = {
@@ -713,14 +717,29 @@
       updateLastOrderBanner(order);
 
       const upiUrl = buildUpiUrl(total, orderId);
-      document.getElementById("paymentFallbackBox").classList.remove("hidden");
-      document.getElementById("lastOrderId").textContent = orderId;
-      document.getElementById("payAmountText").textContent = total;
-      document.getElementById("gpayLink").href = upiUrl;
-      document.getElementById("phonepeLink").href = upiUrl;
-      document.getElementById("paytmLink").href = upiUrl;
+      const fallback = document.getElementById("paymentFallbackBox");
+      if (fallback) {
+        fallback.classList.remove("hidden");
+        document.getElementById("lastOrderId").textContent = orderId;
+        document.getElementById("payAmountText").textContent = total;
+        document.getElementById("gpayLink").href = upiUrl;
+        document.getElementById("phonepeLink").href = upiUrl;
+        document.getElementById("paytmLink").href = upiUrl;
+      }
+      if (openUpiRedirect) window.location.href = upiUrl;
+      return order;
+    }
 
-      window.location.href = upiUrl;
+    window.payOrderCustomer = function() {
+      createOrderFromCart(true);
+    };
+
+    window.payOrderFromAdmin = function() {
+      const order = createOrderFromCart(false);
+      if (!order) return;
+      cart = {};
+      renderMenuRows("adminCustomerMenuList", "adminCartTotal");
+      openOrderQrModal(order.orderId);
     };
 
     window.openOrderQrModal = async function(orderId) {
@@ -829,7 +848,8 @@
       state.customerLogs = state.customerLogs.filter(c => c.date !== d);
       saveState();
       document.getElementById("lastOrderBanner").classList.add("hidden");
-      document.getElementById("paymentFallbackBox").classList.add("hidden");
+      const fallback = document.getElementById("paymentFallbackBox");
+      if (fallback) fallback.classList.add("hidden");
       renderAdmin();
       alert("இன்றைய கணக்கு முழுமையாக ரீசெட் ஆகிவிட்டது.");
     };
@@ -886,6 +906,10 @@
             </tr>
           `).join("")
         : `<tr><td colspan="6">இன்று கஸ்டமர் ஆர்டர் இல்லை.</td></tr>`;
+
+      renderMenuRows("adminCustomerMenuList", "adminCartTotal");
+
+      document.getElementById("upiIdInput").value = state.upiId || "";
 
       document.getElementById("quotaInputsList").innerHTML = quotaKeys.map(k => `
         <label>${state.quotaLabels[k] || k} (${k}):
