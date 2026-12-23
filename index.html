@@ -10,7 +10,7 @@
     :root {
       --bg: #fdf8f3; --card: #ffffff; --ink: #2b1d14; --muted: #6e5647;
       --accent: #9a4b1f; --accent-2: #d98a3c; --line: #ead9c8;
-      --ok: #1f7a4c; --warn: #b54708;
+      --ok: #1f7a4c; --warn: #b54708; --danger: #b42318;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif; background: var(--bg); color: var(--ink); }
@@ -25,6 +25,7 @@
     button.secondary, a.btn.secondary { background: #efe3d6; color: var(--ink); border: 1px solid var(--line); }
     button.okbtn { background: var(--ok); }
     button.warnbtn { background: var(--warn); }
+    button.dangerbtn { background: var(--danger); }
     main { max-width: 1060px; margin: 18px auto; padding: 0 14px 56px; }
     .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
@@ -35,6 +36,7 @@
     th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: middle; }
     .ok { color: var(--ok); font-weight: 700; }
     .warn { color: var(--warn); font-weight: 700; }
+    .danger { color: var(--danger); font-weight: 700; }
     .hidden { display: none; }
     .note { font-size: 13px; color: var(--muted); }
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #264d36; color: #d8f8e5; }
@@ -44,7 +46,13 @@
     .qr-box canvas { max-width: 200px; width: 100%; height: auto; border-radius: 8px; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; place-items: center; z-index: 50; padding: 16px; }
     .modal.open { display: grid; }
-    .modal-card { background: #fff; color: var(--ink); border-radius: 14px; padding: 18px; max-width: 340px; width: 100%; text-align: center; }
+    .modal-card { background: #fff; color: var(--ink); border-radius: 14px; padding: 18px; max-width: 360px; width: 100%; text-align: center; }
+    .alarm-card { border: 3px solid var(--danger); background: #fef3f2; animation: pulseAlarm 0.55s infinite alternate; }
+    @keyframes pulseAlarm {
+      from { transform: scale(1); box-shadow: 0 0 0 rgba(180,35,24,0.2); }
+      to { transform: scale(1.02); box-shadow: 0 0 24px rgba(180,35,24,0.55); }
+    }
+    .alarm-banner { border: 2px solid var(--danger); background: #fef3f2; color: var(--danger); }
     video { width: 100%; max-width: 360px; border-radius: 12px; border: 2px solid var(--accent); background: #000; }
     .box-sub { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 12px; background: #fffaf4; }
   </style>
@@ -74,6 +82,20 @@
   </header>
 
   <main>
+    <!-- Admin Quota Exceeded Live Alarm Banner -->
+    <div id="adminAlarmBanner" class="card alarm-banner hidden">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="danger">🚨 QUOTA LIMIT EXCEEDED ALARM!</div>
+          <div id="adminAlarmText" style="font-weight:600;margin-top:4px"></div>
+        </div>
+        <div class="row">
+          <button class="dangerbtn" onclick="triggerAlarmFeedback()">🔊 Replay Alarm</button>
+          <button class="secondary" onclick="dismissAdminAlarmBanner()">Acknowledge</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Last Amount Banner -->
     <div id="lastOrderBanner" class="card hidden" style="background:#fffaf4;border-color:var(--accent)">
       <div class="row" style="justify-content:space-between">
@@ -124,6 +146,11 @@
         <div id="scannerBox" class="hidden" style="margin-top:12px">
           <video id="qrVideo" playsinline muted></video>
           <canvas id="scanCanvas" class="hidden"></canvas>
+        </div>
+        <div id="staffAlertBox" class="box-sub alarm-banner hidden" style="margin-top:12px">
+          <div class="danger">🚨 எல்லை மீறிய கோரிக்கை (Quota Limit Reached)!</div>
+          <div id="staffAlertDetail" style="margin-top:4px;font-weight:600"></div>
+          <button class="secondary" style="margin-top:8px" onclick="hideStaffAlert()">OK</button>
         </div>
         <p id="staffMsg" style="margin-top:10px"></p>
       </div>
@@ -200,10 +227,15 @@
       </div>
 
       <div id="admin-staff" class="card hidden">
-        <h3>Staff Usage (Today)</h3>
+        <h3>Staff Usage & Quota Alerts (Today)</h3>
         <table>
           <thead><tr><th>Name</th><th>ID</th><th>Usage</th></tr></thead>
           <tbody id="staffReportBody"></tbody>
+        </table>
+        <h4 style="margin-top:16px">Quota Exceeded Alerts (Today)</h4>
+        <table>
+          <thead><tr><th>Time</th><th>Staff</th><th>Item</th><th>Usage</th><th>Action</th></tr></thead>
+          <tbody id="quotaAlertBody"></tbody>
         </table>
       </div>
 
@@ -305,6 +337,18 @@
     </div>
   </div>
 
+  <!-- Live Quota Exceeded Alarm Modal (Both Staff & Shopkeeper) -->
+  <div id="quotaAlarmModal" class="modal">
+    <div class="modal-card alarm-card">
+      <div class="danger" style="font-size:20px">🚨 QUOTA ALARM!</div>
+      <p id="alarmModalBody" style="font-weight:700;margin:12px 0"></p>
+      <div class="row" style="justify-content:center;gap:10px">
+        <button class="dangerbtn" onclick="triggerAlarmFeedback()">🔊 Tone + Vibrate</button>
+        <button class="secondary" onclick="closeQuotaAlarmModal()">Stop / Close</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyBPusXG_iN8-lS3MbpIl2p2Wwj1ZFewjq0",
@@ -368,7 +412,8 @@
         { id: "paniyaram", name: "குழி பணியாரம்", category: "snack", price: 25, quotaKey: "snacks" }
       ],
       staffLogs: {},
-      customerLogs: []
+      customerLogs: [],
+      quotaAlerts: []
     });
 
     function normalizeState(raw) {
@@ -382,6 +427,7 @@
       merged.menu = Array.isArray(raw?.menu) && raw.menu.length ? raw.menu : base.menu;
       merged.staffLogs = raw?.staffLogs || {};
       merged.customerLogs = Array.isArray(raw?.customerLogs) ? raw.customerLogs : [];
+      merged.quotaAlerts = Array.isArray(raw?.quotaAlerts) ? raw.quotaAlerts : [];
       return merged;
     }
 
@@ -391,6 +437,76 @@
     let scanStream = null;
     let scanRaf = null;
     let cloudEnabled = false;
+    let seenAlertIds = new Set(JSON.parse(localStorage.getItem("teaShopSeenAlerts") || "[]"));
+    let isAdminLoggedIn = false;
+
+    // Alarm Tone + Vibration
+    let audioCtx = null;
+    window.triggerAlarmFeedback = function() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([500, 180, 500, 180, 700]);
+      } catch (_) {}
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const notes = [880, 1174, 880, 1318, 880];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, now + i * 0.16);
+          gain.gain.setValueAtTime(0.22, now + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.15);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 0.16);
+        });
+      } catch (_) {}
+    };
+
+    function openQuotaAlarmModal(message) {
+      document.getElementById("alarmModalBody").textContent = message;
+      document.getElementById("quotaAlarmModal").classList.add("open");
+      triggerAlarmFeedback();
+    }
+
+    window.closeQuotaAlarmModal = function() {
+      document.getElementById("quotaAlarmModal").classList.remove("open");
+      try { if (navigator.vibrate) navigator.vibrate(0); } catch (_) {}
+    };
+
+    window.dismissAdminAlarmBanner = function() {
+      document.getElementById("adminAlarmBanner").classList.add("hidden");
+      closeQuotaAlarmModal();
+    };
+
+    window.hideStaffAlert = function() {
+      document.getElementById("staffAlertBox").classList.add("hidden");
+      closeQuotaAlarmModal();
+    };
+
+    function checkNewAdminAlerts() {
+      if (!isAdminLoggedIn) return;
+      const d = todayKey();
+      const unacked = state.quotaAlerts.filter(a => a.date === d && !a.acked);
+      if (!unacked.length) {
+        document.getElementById("adminAlarmBanner").classList.add("hidden");
+        return;
+      }
+      const latest = unacked[0];
+      const msg = `${latest.staffName} (ID: ${latest.staffId}) — ${latest.label} (${latest.used}/${latest.limit}) எல்லை மீறி கேட்கிறார்!`;
+      document.getElementById("adminAlarmText").textContent = msg;
+      document.getElementById("adminAlarmBanner").classList.remove("hidden");
+      if (!seenAlertIds.has(latest.id)) {
+        seenAlertIds.add(latest.id);
+        localStorage.setItem("teaShopSeenAlerts", JSON.stringify([...seenAlertIds].slice(-100)));
+        openQuotaAlarmModal(msg);
+      }
+    }
 
     if (FIREBASE_CONFIG) {
       const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js");
@@ -408,6 +524,7 @@
           if (!document.getElementById("view-customer").classList.contains("hidden")) renderCustomerMenu();
           if (!document.getElementById("view-staff").classList.contains("hidden")) renderStaff();
           if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
+          checkNewAdminAlerts();
         }
       });
       window._saveCloud = async () => {
@@ -418,7 +535,8 @@
           quotaLabels: state.quotaLabels,
           menu: state.menu,
           staffLogs: state.staffLogs,
-          customerLogs: state.customerLogs
+          customerLogs: state.customerLogs,
+          quotaAlerts: state.quotaAlerts
         }, { merge: true });
       };
     }
@@ -508,6 +626,10 @@
       ["home", "staff", "customer", "admin"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
       });
+      if (name !== "admin") {
+        isAdminLoggedIn = false;
+        document.getElementById("adminAlarmBanner").classList.add("hidden");
+      }
       stopScanner();
       if (name === "staff") renderStaff();
       if (name === "customer") renderCustomerMenu();
@@ -515,6 +637,7 @@
         renderAdmin();
         drawQrToCanvas("staffQrCanvas", STAFF_QR_PAYLOAD, 220);
         drawQrToCanvas("menuQrCanvas", getCustomerMenuUrl(), 220);
+        checkNewAdminAlerts();
       }
     };
 
@@ -601,25 +724,59 @@
     function applyStaffClaim(kind) {
       const l = document.getElementById("langSelect").value;
       const t = I18N[l] || I18N.ta;
-      const entry = getStaffEntry(todayKey(), activeStaff);
+      const d = todayKey();
+      const entry = getStaffEntry(d, activeStaff);
       const msg = document.getElementById("staffMsg");
       const limit = Number(state.quota[kind] ?? 0);
       const used = Number(entry.counts[kind] || 0);
+      const label = state.quotaLabels[kind] || kind;
+
       if (used >= limit) {
-        msg.innerHTML = `<span class="warn">${t.quotaDone}</span>`;
+        const alertObj = {
+          id: "ALT-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          date: d,
+          time: new Date().toLocaleTimeString(),
+          staffName: activeStaff.name,
+          staffId: activeStaff.id,
+          kind,
+          label,
+          used,
+          limit,
+          acked: false
+        };
+        state.quotaAlerts.unshift(alertObj);
+        saveState();
+
+        const detail = `${label}: ${used}/${limit} முடிந்தது. மீண்டும் ஸ்கேன் செய்ததால் Shopkeeper-க்கு அலாரம் அனுப்பப்பட்டது.`;
+        document.getElementById("staffAlertDetail").textContent = detail;
+        document.getElementById("staffAlertBox").classList.remove("hidden");
+        msg.innerHTML = `<span class="danger">${t.quotaDone}</span>`;
+        openQuotaAlarmModal(`${activeStaff.name} (ID: ${activeStaff.id}) — ${detail}`);
         return;
       }
+
       entry.counts[kind] = used + 1;
       if (kind === "teas") entry.teas = entry.counts[kind];
       if (kind === "snacks") entry.snacks = entry.counts[kind];
       saveState();
+      document.getElementById("staffAlertBox").classList.add("hidden");
       msg.innerHTML = `<span class="ok">${t.recorded}</span>`;
       renderStaff();
     }
 
+    window.ackQuotaAlert = function(id) {
+      const a = state.quotaAlerts.find(x => x.id === id);
+      if (!a) return;
+      a.acked = true;
+      saveState();
+      renderAdmin();
+      checkNewAdminAlerts();
+    };
+
     window.loginAdmin = function() {
       if (document.getElementById("adminPass").value !== state.adminPass) return alert("தவறான Password.");
       document.getElementById("adminPass").value = "";
+      isAdminLoggedIn = true;
       showView("admin");
     };
 
@@ -836,8 +993,10 @@
       const d = todayKey();
       if (!confirm(`${d} தேதியின் ஸ்டாஃப் கோட்டா கணக்குகளை மட்டும் 0-க்கு ரீசெட் செய்யவா?`)) return;
       delete state.staffLogs[d];
+      state.quotaAlerts = state.quotaAlerts.filter(a => a.date !== d);
       saveState();
       renderAdmin();
+      checkNewAdminAlerts();
       alert("இன்றைய ஸ்டாஃப் கணக்கு ரீசெட் ஆகிவிட்டது.");
     };
 
@@ -846,11 +1005,13 @@
       if (!confirm(`${d} தேதியின் ஸ்டாஃப் கணக்கு + கஸ்டமர் ஆர்டர்கள் அனைத்தையும் அழிக்கவா?`)) return;
       delete state.staffLogs[d];
       state.customerLogs = state.customerLogs.filter(c => c.date !== d);
+      state.quotaAlerts = state.quotaAlerts.filter(a => a.date !== d);
       saveState();
       document.getElementById("lastOrderBanner").classList.add("hidden");
       const fallback = document.getElementById("paymentFallbackBox");
       if (fallback) fallback.classList.add("hidden");
       renderAdmin();
+      checkNewAdminAlerts();
       alert("இன்றைய கணக்கு முழுமையாக ரீசெட் ஆகிவிட்டது.");
     };
 
@@ -871,10 +1032,12 @@
       const custOrders = state.customerLogs.filter(c => c.date === d);
       const paidAmt = custOrders.filter(c => c.status === "PAID").reduce((s, c) => s + c.amount, 0);
       const totalAmt = custOrders.reduce((s, c) => s + c.amount, 0);
+      const alertsToday = state.quotaAlerts.filter(a => a.date === d);
 
       const staffTotalsText = quotaKeys.map(k => `${state.quotaLabels[k] || k}: ${totalsByKey[k]}`).join(" | ");
       document.getElementById("overallBody").innerHTML = `
         <tr><td>Staff Usage Today</td><td>${staffTotalsText || "0"}</td></tr>
+        <tr><td>Quota Exceeded Alerts Today</td><td class="${alertsToday.length ? "danger" : ""}">${alertsToday.length}</td></tr>
         <tr><td>Customer Orders Today</td><td>${custOrders.length}</td></tr>
         <tr><td>Paid Sales / Total Orders</td><td>₹${paidAmt} / ₹${totalAmt}</td></tr>
       `;
@@ -889,6 +1052,18 @@
             return `<tr><td>${v.name}</td><td>${id}</td><td>${summary}</td></tr>`;
           }).join("")
         : `<tr><td colspan="3">இன்று ஸ்டாஃப் பதிவு இல்லை.</td></tr>`;
+
+      document.getElementById("quotaAlertBody").innerHTML = alertsToday.length
+        ? alertsToday.map(a => `
+            <tr>
+              <td>${a.time}</td>
+              <td><b>${a.staffName}</b> (${a.staffId})</td>
+              <td>${a.label}</td>
+              <td class="danger">${a.used}/${a.limit}</td>
+              <td>${a.acked ? `<span class="ok">ACKED</span>` : `<button class="dangerbtn" onclick="ackQuotaAlert('${a.id}')">Ack</button>`}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5">இன்று எல்லை மீறிய அலர்ட் இல்லை.</td></tr>`;
 
       document.getElementById("customerReportBody").innerHTML = custOrders.length
         ? custOrders.map(c => `
