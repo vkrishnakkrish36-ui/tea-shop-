@@ -225,7 +225,10 @@
 
         <!-- Staff Menu (Mobile இல்லாத / Button Phone Workers - No Quota Limit, No ID Required) -->
         <div class="box-sub" style="margin-top:18px">
-          <h4>Staff Menu — Local / No-Phone Workers (ID தேவையில்லை, கோட்டா இல்லை)</h4>
+          <div class="row" style="justify-content:space-between">
+            <h4 style="margin:0">Staff Menu — Local / No-Phone Workers</h4>
+            <button class="warnbtn" onclick="resetNoPhoneStaffMenu()">Reset Staff Menu (0)</button>
+          </div>
           <p class="note">மொபைல் இல்லாத ஸ்டாஃப்-க்கு <b>Add (+1)</b> கொடுத்தால் ஆட் அலாரம்/வைப்ரேஷன் வந்து <b>Local / No-Phone Workers (NO-PHONE-STAFF)</b> கணக்கில் அப்படியே ஏறிக்கொண்டே இருக்கும்.</p>
           <div id="adminNoPhoneStaffMenu"></div>
           <p id="noPhoneStaffMsg" style="margin-top:8px"></p>
@@ -584,7 +587,7 @@
           staffLogs: state.staffLogs,
           customerLogs: state.customerLogs,
           quotaAlerts: state.quotaAlerts
-        }, { merge: true });
+        });
       };
     }
 
@@ -827,6 +830,21 @@
       saveState();
       document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="ok">🔔 ஆட் ஆகிவிட்டது! ${label} — Total: ${nextUsed}</span>`;
       triggerScanSuccessFeedback();
+      renderAdmin();
+    };
+
+    window.resetNoPhoneStaffMenu = function() {
+      const d = todayKey();
+      if (!confirm("Staff Menu (No-Phone Workers) கணக்கை 0-க்கு ரீசெட் செய்யவா?")) return;
+      state.staffLogs[d] = state.staffLogs[d] || {};
+      state.staffLogs[d][NO_PHONE_STAFF.id] = {
+        name: NO_PHONE_STAFF.name,
+        teas: 0,
+        snacks: 0,
+        counts: { teas: 0, coffee: 0, snacks: 0 }
+      };
+      saveState();
+      document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="ok">🔄 Staff Menu Reset ஆகிவிட்டது (0).</span>`;
       renderAdmin();
     };
 
