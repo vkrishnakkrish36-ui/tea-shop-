@@ -223,10 +223,10 @@
           <button onclick="payOrderFromAdmin()">Create Order & Amount QR</button>
         </div>
 
-        <!-- Staff Menu (Mobile இல்லாத / Button Phone Workers - No ID Required) -->
+        <!-- Staff Menu (Mobile இல்லாத / Button Phone Workers - No Quota Limit, No ID Required) -->
         <div class="box-sub" style="margin-top:18px">
-          <h4>Staff Menu — Local / No-Phone Workers (ID தேவையில்லை)</h4>
-          <p class="note">பட்டன் மொபைல் / மொபைல் இல்லாத ஸ்டாஃப்-க்கு இங்கேயே <b>Done</b> கொடுத்தால் <b>Local / No-Phone Workers (NO-PHONE-STAFF)</b> கணக்கில் ஏறும்.</p>
+          <h4>Staff Menu — Local / No-Phone Workers (ID தேவையில்லை, கோட்டா இல்லை)</h4>
+          <p class="note">மொபைல் இல்லாத ஸ்டாஃப்-க்கு <b>Add (+1)</b> கொடுத்தால் ஆட் அலாரம்/வைப்ரேஷன் வந்து <b>Local / No-Phone Workers (NO-PHONE-STAFF)</b> கணக்கில் அப்படியே ஏறிக்கொண்டே இருக்கும்.</p>
           <div id="adminNoPhoneStaffMenu"></div>
           <p id="noPhoneStaffMsg" style="margin-top:8px"></p>
         </div>
@@ -375,6 +375,11 @@
     const SHOP_ID = "tshop_main";
     const STAFF_QR_PAYLOAD = `TSHOP_STAFF_SCAN:${SHOP_ID}`;
     const NO_PHONE_STAFF = { id: "NO-PHONE-STAFF", name: "Local / No-Phone Workers" };
+    const NO_PHONE_ITEMS = [
+      { kind: "teas", label: "டீ (Tea)" },
+      { kind: "coffee", label: "காபி (Coffee)" },
+      { kind: "snacks", label: "ஸ்நாக்ஸ் (Snack)" }
+    ];
     const todayKey = () => new Date().toISOString().slice(0, 10);
 
     const I18N = {
@@ -419,10 +424,10 @@
       adminPass: "admin123",
       upiId: "teashop@okaxis",
       quota: { teas: 2, snacks: 1 },
-      quotaLabels: { teas: "டீ / Tea", snacks: "ஸ்நாக்ஸ் / Snack" },
+      quotaLabels: { teas: "டீ / Tea", coffee: "காபி / Coffee", snacks: "ஸ்நாக்ஸ் / Snack" },
       menu: [
         { id: "tea", name: "டீ (Tea)", category: "tea", price: 15, quotaKey: "teas" },
-        { id: "coffee", name: "காபி (Coffee)", category: "tea", price: 20, quotaKey: "teas" },
+        { id: "coffee", name: "காபி (Coffee)", category: "tea", price: 20, quotaKey: "coffee" },
         { id: "vadai", name: "வாழப்பூ வடை", category: "snack", price: 15, quotaKey: "snacks" },
         { id: "paniyaram", name: "குழி பணியாரம்", category: "snack", price: 25, quotaKey: "snacks" }
       ],
@@ -764,11 +769,11 @@
       }
     };
 
-    function applyClaimForStaff(staffObj, kind, isNoPhone) {
+    function applyStaffClaim(kind) {
       const l = document.getElementById("langSelect").value;
       const t = I18N[l] || I18N.ta;
       const d = todayKey();
-      const entry = getStaffEntry(d, staffObj);
+      const entry = getStaffEntry(d, activeStaff);
       const limit = Number(state.quota[kind] ?? 0);
       const used = Number(entry.counts[kind] || 0);
       const label = state.quotaLabels[kind] || kind;
@@ -778,8 +783,8 @@
           id: "ALT-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
           date: d,
           time: new Date().toLocaleTimeString(),
-          staffName: staffObj.name,
-          staffId: staffObj.id,
+          staffName: activeStaff.name,
+          staffId: activeStaff.id,
           kind,
           label,
           used,
@@ -789,19 +794,13 @@
         state.quotaAlerts.unshift(alertObj);
         saveState();
 
-        const detail = `${label}: ${used}/${limit} முடிந்தது. மீண்டும் கேட்டதால் அலாரம் அனுப்பப்பட்டது.`;
-        if (isNoPhone) {
-          document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="danger">🚨 ${staffObj.name} — ${detail}</span>`;
-          checkNewAdminAlerts();
-          renderAdmin();
-        } else {
-          document.getElementById("staffSuccessBox").classList.add("hidden");
-          document.getElementById("staffAlertDetail").textContent = detail;
-          document.getElementById("staffAlertBox").classList.remove("hidden");
-          document.getElementById("staffMsg").innerHTML = `<span class="danger">${t.quotaDone}</span>`;
-          openQuotaAlarmModal(`${staffObj.name} (ID: ${staffObj.id}) — ${detail}`);
-        }
-        return false;
+        const detail = `${label}: ${used}/${limit} முடிந்தது. மீண்டும் ஸ்கேன் செய்ததால் Shopkeeper-க்கு அலாரம் அனுப்பப்பட்டது.`;
+        document.getElementById("staffSuccessBox").classList.add("hidden");
+        document.getElementById("staffAlertDetail").textContent = detail;
+        document.getElementById("staffAlertBox").classList.remove("hidden");
+        document.getElementById("staffMsg").innerHTML = `<span class="danger">${t.quotaDone}</span>`;
+        openQuotaAlarmModal(`${activeStaff.name} (ID: ${activeStaff.id}) — ${detail}`);
+        return;
       }
 
       const nextUsed = used + 1;
@@ -810,27 +809,25 @@
       if (kind === "snacks") entry.snacks = nextUsed;
       saveState();
 
-      if (isNoPhone) {
-        document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="ok">✅ Done! ${staffObj.name} (${staffObj.id}) — ${label}: ${nextUsed}/${limit}</span>`;
-        triggerScanSuccessFeedback();
-        renderAdmin();
-      } else {
-        document.getElementById("staffAlertBox").classList.add("hidden");
-        document.getElementById("staffSuccessDetail").textContent = `${staffObj.name} (ID: ${staffObj.id}) — ${label}: ${nextUsed}/${limit}`;
-        document.getElementById("staffSuccessBox").classList.remove("hidden");
-        document.getElementById("staffMsg").innerHTML = `<span class="ok">${t.recorded}</span>`;
-        triggerScanSuccessFeedback();
-        renderStaff();
-      }
-      return true;
+      document.getElementById("staffAlertBox").classList.add("hidden");
+      document.getElementById("staffSuccessDetail").textContent = `${activeStaff.name} (ID: ${activeStaff.id}) — ${label}: ${nextUsed}/${limit}`;
+      document.getElementById("staffSuccessBox").classList.remove("hidden");
+      document.getElementById("staffMsg").innerHTML = `<span class="ok">${t.recorded}</span>`;
+      triggerScanSuccessFeedback();
+      renderStaff();
     }
 
-    function applyStaffClaim(kind) {
-      applyClaimForStaff(activeStaff, kind, false);
-    }
-
-    window.recordNoPhoneStaffQuota = function(kind) {
-      applyClaimForStaff(NO_PHONE_STAFF, kind, true);
+    window.recordNoPhoneStaffAdd = function(kind, label) {
+      const d = todayKey();
+      const entry = getStaffEntry(d, NO_PHONE_STAFF);
+      const nextUsed = Number(entry.counts[kind] || 0) + 1;
+      entry.counts[kind] = nextUsed;
+      if (kind === "teas") entry.teas = nextUsed;
+      if (kind === "snacks") entry.snacks = nextUsed;
+      saveState();
+      document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="ok">🔔 ஆட் ஆகிவிட்டது! ${label} — Total: ${nextUsed}</span>`;
+      triggerScanSuccessFeedback();
+      renderAdmin();
     };
 
     window.ackQuotaAlert = function(id) {
@@ -1088,12 +1085,13 @@
       const d = todayKey();
       const staffRows = Object.entries(state.staffLogs[d] || {});
       const quotaKeys = Object.keys(state.quota);
+      const summaryKeys = [...new Set([...quotaKeys, ...NO_PHONE_ITEMS.map(i => i.kind)])];
 
       const totalsByKey = {};
-      quotaKeys.forEach(k => { totalsByKey[k] = 0; });
+      summaryKeys.forEach(k => { totalsByKey[k] = 0; });
       staffRows.forEach(([, v]) => {
         const c = v.counts || {};
-        quotaKeys.forEach(k => {
+        summaryKeys.forEach(k => {
           totalsByKey[k] += Number(c[k] || (k === "teas" ? v.teas : k === "snacks" ? v.snacks : 0) || 0);
         });
       });
@@ -1103,7 +1101,7 @@
       const totalAmt = custOrders.reduce((s, c) => s + c.amount, 0);
       const alertsToday = state.quotaAlerts.filter(a => a.date === d);
 
-      const staffTotalsText = quotaKeys.map(k => `${state.quotaLabels[k] || k}: ${totalsByKey[k]}`).join(" | ");
+      const staffTotalsText = summaryKeys.map(k => `${state.quotaLabels[k] || k}: ${totalsByKey[k]}`).join(" | ");
       document.getElementById("overallBody").innerHTML = `
         <tr><td>Staff Usage Today</td><td>${staffTotalsText || "0"}</td></tr>
         <tr><td>Quota Exceeded Alerts Today</td><td class="${alertsToday.length ? "danger" : ""}">${alertsToday.length}</td></tr>
@@ -1114,10 +1112,13 @@
       document.getElementById("staffReportBody").innerHTML = staffRows.length
         ? staffRows.map(([id, v]) => {
             const c = v.counts || {};
-            const summary = quotaKeys.map(k => {
+            const isNoPhone = id === NO_PHONE_STAFF.id;
+            const keysToShow = isNoPhone ? summaryKeys : quotaKeys;
+            const summary = keysToShow.map(k => {
               const val = c[k] ?? (k === "teas" ? v.teas : k === "snacks" ? v.snacks : 0) ?? 0;
+              if (isNoPhone) return val > 0 || k === "teas" || k === "snacks" ? `${state.quotaLabels[k] || k}: ${val}` : "";
               return `${state.quotaLabels[k] || k}: ${val}/${state.quota[k]}`;
-            }).join(", ");
+            }).filter(Boolean).join(", ");
             return `<tr><td>${v.name}</td><td>${id}</td><td>${summary}</td></tr>`;
           }).join("")
         : `<tr><td colspan="3">இன்று ஸ்டாஃப் பதிவு இல்லை.</td></tr>`;
@@ -1154,14 +1155,12 @@
       renderMenuRows("adminCustomerMenuList", "adminCartTotal");
 
       const noPhoneEntry = getStaffEntry(d, NO_PHONE_STAFF);
-      document.getElementById("adminNoPhoneStaffMenu").innerHTML = quotaKeys.map(k => {
-        const label = state.quotaLabels[k] || k;
-        const used = Number(noPhoneEntry.counts[k] || 0);
-        const limit = Number(state.quota[k] ?? 0);
+      document.getElementById("adminNoPhoneStaffMenu").innerHTML = NO_PHONE_ITEMS.map(item => {
+        const used = Number(noPhoneEntry.counts[item.kind] || 0);
         return `
           <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
-            <div><b>${label}</b> — <span class="note">${used}/${limit}</span></div>
-            <button class="okbtn" onclick="recordNoPhoneStaffQuota('${k}')">Done (+1)</button>
+            <div><b>${item.label}</b> — <span class="note">Count: <b>${used}</b></span></div>
+            <button class="okbtn" onclick="recordNoPhoneStaffAdd('${item.kind}', '${item.label}')">Add (+1)</button>
           </div>
         `;
       }).join("");
