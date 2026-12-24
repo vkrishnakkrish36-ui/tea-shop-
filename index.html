@@ -53,6 +53,7 @@
       to { transform: scale(1.02); box-shadow: 0 0 24px rgba(180,35,24,0.55); }
     }
     .alarm-banner { border: 2px solid var(--danger); background: #fef3f2; color: var(--danger); }
+    .ok-banner { border: 2px solid var(--ok); background: #ecfdf3; color: var(--ok); }
     video { width: 100%; max-width: 360px; border-radius: 12px; border: 2px solid var(--accent); background: #000; }
     .box-sub { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 12px; background: #fffaf4; }
   </style>
@@ -147,6 +148,11 @@
           <video id="qrVideo" playsinline muted></video>
           <canvas id="scanCanvas" class="hidden"></canvas>
         </div>
+        <div id="staffSuccessBox" class="box-sub ok-banner hidden" style="margin-top:12px">
+          <div class="ok">🔔 ஸ்கேன் ஆகிவிட்டது! (Scan Confirmed)</div>
+          <div id="staffSuccessDetail" style="margin-top:4px;font-weight:600"></div>
+          <button class="okbtn" style="margin-top:8px" onclick="hideStaffSuccess()">OK</button>
+        </div>
         <div id="staffAlertBox" class="box-sub alarm-banner hidden" style="margin-top:12px">
           <div class="danger">🚨 எல்லை மீறிய கோரிக்கை (Quota Limit Reached)!</div>
           <div id="staffAlertDetail" style="margin-top:4px;font-weight:600"></div>
@@ -215,6 +221,14 @@
         <div class="row" style="justify-content:space-between">
           <div><b>Total: ₹<span id="adminCartTotal">0</span></b></div>
           <button onclick="payOrderFromAdmin()">Create Order & Amount QR</button>
+        </div>
+
+        <!-- Staff Menu (Mobile இல்லாத / Button Phone Workers - No ID Required) -->
+        <div class="box-sub" style="margin-top:18px">
+          <h4>Staff Menu — Local / No-Phone Workers (ID தேவையில்லை)</h4>
+          <p class="note">பட்டன் மொபைல் / மொபைல் இல்லாத ஸ்டாஃப்-க்கு இங்கேயே <b>Done</b> கொடுத்தால் <b>Local / No-Phone Workers (NO-PHONE-STAFF)</b> கணக்கில் ஏறும்.</p>
+          <div id="adminNoPhoneStaffMenu"></div>
+          <p id="noPhoneStaffMsg" style="margin-top:8px"></p>
         </div>
       </div>
 
@@ -360,6 +374,7 @@
     };
     const SHOP_ID = "tshop_main";
     const STAFF_QR_PAYLOAD = `TSHOP_STAFF_SCAN:${SHOP_ID}`;
+    const NO_PHONE_STAFF = { id: "NO-PHONE-STAFF", name: "Local / No-Phone Workers" };
     const todayKey = () => new Date().toISOString().slice(0, 10);
 
     const I18N = {
@@ -368,35 +383,35 @@
         staffEnter: "உள்ளே செல்ல", adminLogin: "ஷாப் கீப்பர் (Admin)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI ஆப் திறந்ததும் உள்ளே சென்று Scan QR தொட்டு, ஷாப்கீப்பரின் திரையில் உள்ள Amount QR-ஐ ஸ்கேன் செய்யவும்.",
-        today: "இன்று", recorded: "பதிவாகிவிட்டது!", quotaDone: "இன்றைய கணக்கு முடிந்தது."
+        today: "இன்று", recorded: "ஸ்கேன் ஆகிவிட்டது! பதிவாகிவிட்டது.", quotaDone: "இன்றைய கணக்கு முடிந்தது."
       },
       en: {
         home: "Home", lastOrder: "Last Order:", staffLogin: "Staff Login",
         staffEnter: "Enter", adminLogin: "Shopkeeper (Admin)",
         custMenuTitle: "Customer Menu",
         upiHint: "After opening UPI app, tap Scan QR and scan the Amount QR on shopkeeper screen.",
-        today: "Today", recorded: "Recorded!", quotaDone: "Daily quota reached."
+        today: "Today", recorded: "Scanned & Recorded!", quotaDone: "Daily quota reached."
       },
       te: {
         home: "హోమ్", lastOrder: "చివరి ఆర్డర్:", staffLogin: "స్టాఫ్ లాగిన్",
         staffEnter: "లోపలికి", adminLogin: "షాప్ కీపర్ (Admin)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI యాప్ తెరిచి Scan QR ద్వారా షాప్ కీపర్ స్క్రీన్‌లోని Amount QR స్కాన్ చేయండి.",
-        today: "ఈరోజు", recorded: "నమోదైంది!", quotaDone: "నేటి కోటా పూర్తయింది."
+        today: "ఈరోజు", recorded: "స్కాన్ అయింది! నమోదైంది.", quotaDone: "నేటి కోటా పూర్తయింది."
       },
       hi: {
         home: "होम", lastOrder: "आखिरी ऑर्डर:", staffLogin: "स्टाफ लॉगिन",
         staffEnter: "अंदर जाएं", adminLogin: "दुकानदार (Admin)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI ऐप खोलकर Scan QR से दुकानदार की स्क्रीन पर Amount QR स्कैन करें।",
-        today: "आज", recorded: "दर्ज हो गया!", quotaDone: "आज का कोटा पूरा हुआ।"
+        today: "आज", recorded: "स्कैन हो गया! दर्ज हो गया।", quotaDone: "आज का कोटा पूरा हुआ।"
       },
       kn: {
         home: "ಮುಖಪುಟ", lastOrder: "ಕೊನೆಯ ಆರ್ಡರ್:", staffLogin: "ಸಿಬ್ಬಂದಿ ಲಾಗಿನ್",
         staffEnter: "ಒಳಗೆ ಹೋಗಿ", adminLogin: "ಅಂಗಡಿ ಮಾಲೀಕ (Admin)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI ಆ್ಯಪ್ ತೆರೆದು Scan QR ಮೂಲಕ ಅಂಗಡಿಯವರ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿರುವ Amount QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
-        today: "ಇಂದು", recorded: "ದಾಖಲಾಗಿದೆ!", quotaDone: "ಇಂದಿನ ಕೋಟಾ ಮುಗಿದಿದೆ."
+        today: "ಇಂದು", recorded: "ಸ್ಕ್ಯಾನ್ ಆಗಿದೆ! ದಾಖಲಾಗಿದೆ.", quotaDone: "ಇಂದಿನ ಕೋಟಾ ಮುಗಿದಿದೆ."
       }
     };
 
@@ -440,28 +455,51 @@
     let seenAlertIds = new Set(JSON.parse(localStorage.getItem("teaShopSeenAlerts") || "[]"));
     let isAdminLoggedIn = false;
 
-    // Alarm Tone + Vibration
     let audioCtx = null;
-    window.triggerAlarmFeedback = function() {
+    function getAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    window.triggerScanSuccessFeedback = function() {
+      try { if (navigator.vibrate) navigator.vibrate([140, 80, 140]); } catch (_) {}
       try {
-        if (navigator.vibrate) navigator.vibrate([500, 180, 500, 180, 700]);
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [660, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.18, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.13);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.14);
+        });
       } catch (_) {}
+    };
+
+    window.triggerAlarmFeedback = function() {
+      try { if (navigator.vibrate) navigator.vibrate([500, 180, 500, 180, 700]); } catch (_) {}
       try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const now = audioCtx.currentTime;
-        const notes = [880, 1174, 880, 1318, 880];
-        notes.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [880, 1174, 880, 1318, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
           osc.type = "sawtooth";
           osc.frequency.setValueAtTime(freq, now + i * 0.16);
           gain.gain.setValueAtTime(0.22, now + i * 0.16);
           gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.15);
           osc.connect(gain);
-          gain.connect(audioCtx.destination);
+          gain.connect(ctx.destination);
           osc.start(now + i * 0.16);
           osc.stop(now + i * 0.16 + 0.16);
         });
@@ -487,6 +525,10 @@
     window.hideStaffAlert = function() {
       document.getElementById("staffAlertBox").classList.add("hidden");
       closeQuotaAlarmModal();
+    };
+
+    window.hideStaffSuccess = function() {
+      document.getElementById("staffSuccessBox").classList.add("hidden");
     };
 
     function checkNewAdminAlerts() {
@@ -662,6 +704,7 @@
         state.staffLogs[date][staff.id] = { name: staff.name, counts: {} };
       }
       const entry = state.staffLogs[date][staff.id];
+      entry.name = staff.name || entry.name;
       entry.counts = entry.counts || {};
       if (typeof entry.teas === "number" && !entry.counts.teas) entry.counts.teas = entry.teas;
       if (typeof entry.snacks === "number" && !entry.counts.snacks) entry.counts.snacks = entry.snacks;
@@ -721,12 +764,11 @@
       }
     };
 
-    function applyStaffClaim(kind) {
+    function applyClaimForStaff(staffObj, kind, isNoPhone) {
       const l = document.getElementById("langSelect").value;
       const t = I18N[l] || I18N.ta;
       const d = todayKey();
-      const entry = getStaffEntry(d, activeStaff);
-      const msg = document.getElementById("staffMsg");
+      const entry = getStaffEntry(d, staffObj);
       const limit = Number(state.quota[kind] ?? 0);
       const used = Number(entry.counts[kind] || 0);
       const label = state.quotaLabels[kind] || kind;
@@ -736,8 +778,8 @@
           id: "ALT-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
           date: d,
           time: new Date().toLocaleTimeString(),
-          staffName: activeStaff.name,
-          staffId: activeStaff.id,
+          staffName: staffObj.name,
+          staffId: staffObj.id,
           kind,
           label,
           used,
@@ -747,22 +789,49 @@
         state.quotaAlerts.unshift(alertObj);
         saveState();
 
-        const detail = `${label}: ${used}/${limit} முடிந்தது. மீண்டும் ஸ்கேன் செய்ததால் Shopkeeper-க்கு அலாரம் அனுப்பப்பட்டது.`;
-        document.getElementById("staffAlertDetail").textContent = detail;
-        document.getElementById("staffAlertBox").classList.remove("hidden");
-        msg.innerHTML = `<span class="danger">${t.quotaDone}</span>`;
-        openQuotaAlarmModal(`${activeStaff.name} (ID: ${activeStaff.id}) — ${detail}`);
-        return;
+        const detail = `${label}: ${used}/${limit} முடிந்தது. மீண்டும் கேட்டதால் அலாரம் அனுப்பப்பட்டது.`;
+        if (isNoPhone) {
+          document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="danger">🚨 ${staffObj.name} — ${detail}</span>`;
+          checkNewAdminAlerts();
+          renderAdmin();
+        } else {
+          document.getElementById("staffSuccessBox").classList.add("hidden");
+          document.getElementById("staffAlertDetail").textContent = detail;
+          document.getElementById("staffAlertBox").classList.remove("hidden");
+          document.getElementById("staffMsg").innerHTML = `<span class="danger">${t.quotaDone}</span>`;
+          openQuotaAlarmModal(`${staffObj.name} (ID: ${staffObj.id}) — ${detail}`);
+        }
+        return false;
       }
 
-      entry.counts[kind] = used + 1;
-      if (kind === "teas") entry.teas = entry.counts[kind];
-      if (kind === "snacks") entry.snacks = entry.counts[kind];
+      const nextUsed = used + 1;
+      entry.counts[kind] = nextUsed;
+      if (kind === "teas") entry.teas = nextUsed;
+      if (kind === "snacks") entry.snacks = nextUsed;
       saveState();
-      document.getElementById("staffAlertBox").classList.add("hidden");
-      msg.innerHTML = `<span class="ok">${t.recorded}</span>`;
-      renderStaff();
+
+      if (isNoPhone) {
+        document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="ok">✅ Done! ${staffObj.name} (${staffObj.id}) — ${label}: ${nextUsed}/${limit}</span>`;
+        triggerScanSuccessFeedback();
+        renderAdmin();
+      } else {
+        document.getElementById("staffAlertBox").classList.add("hidden");
+        document.getElementById("staffSuccessDetail").textContent = `${staffObj.name} (ID: ${staffObj.id}) — ${label}: ${nextUsed}/${limit}`;
+        document.getElementById("staffSuccessBox").classList.remove("hidden");
+        document.getElementById("staffMsg").innerHTML = `<span class="ok">${t.recorded}</span>`;
+        triggerScanSuccessFeedback();
+        renderStaff();
+      }
+      return true;
     }
+
+    function applyStaffClaim(kind) {
+      applyClaimForStaff(activeStaff, kind, false);
+    }
+
+    window.recordNoPhoneStaffQuota = function(kind) {
+      applyClaimForStaff(NO_PHONE_STAFF, kind, true);
+    };
 
     window.ackQuotaAlert = function(id) {
       const a = state.quotaAlerts.find(x => x.id === id);
@@ -1083,6 +1152,19 @@
         : `<tr><td colspan="6">இன்று கஸ்டமர் ஆர்டர் இல்லை.</td></tr>`;
 
       renderMenuRows("adminCustomerMenuList", "adminCartTotal");
+
+      const noPhoneEntry = getStaffEntry(d, NO_PHONE_STAFF);
+      document.getElementById("adminNoPhoneStaffMenu").innerHTML = quotaKeys.map(k => {
+        const label = state.quotaLabels[k] || k;
+        const used = Number(noPhoneEntry.counts[k] || 0);
+        const limit = Number(state.quota[k] ?? 0);
+        return `
+          <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
+            <div><b>${label}</b> — <span class="note">${used}/${limit}</span></div>
+            <button class="okbtn" onclick="recordNoPhoneStaffQuota('${k}')">Done (+1)</button>
+          </div>
+        `;
+      }).join("");
 
       document.getElementById("upiIdInput").value = state.upiId || "";
 
