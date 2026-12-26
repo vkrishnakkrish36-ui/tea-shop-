@@ -120,11 +120,47 @@
       </div>
 
       <div class="card">
-        <h3 id="hAdminLogin">ஷாப் கீப்பர் (Admin)</h3>
+        <h3>ஷாப் கீப்பர் — Customer Menu</h3>
+        <p class="note">கடையில் வேலை செய்ற ஷாப் கீப்பர் நேரடியாக Customer Menu, Amount QR மற்றும் Staff Menu பயன்படுத்த.</p>
+        <button class="okbtn" onclick="showView('shopkeeper')">Customer Menu திறக்க</button>
+      </div>
+
+      <div class="card">
+        <h3 id="hAdminLogin">Admin (கணக்கு & Settings)</h3>
         <div class="row" style="margin-bottom:8px">
           <input id="adminPass" type="password" placeholder="Password" />
         </div>
         <button onclick="loginAdmin()">Admin Login</button>
+      </div>
+    </section>
+
+    <!-- SHOPKEEPER COUNTER (Direct outside Home Page) -->
+    <section id="view-shopkeeper" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h3 style="margin:0">ஷாப் கீப்பர் — Customer Menu</h3>
+            <div class="note">ஆர்டர் போட்டு Amount QR உருவாக்கவும், கீழே Staff Menu மூலம் மொபைல் இல்லாத ஸ்டாஃப் கவுண்ட் சேர்க்கவும்.</div>
+          </div>
+          <button class="secondary" onclick="showView('home')">முகப்பு</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
+        <div id="shopkeeperMenuList"></div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
+        <div class="row" style="justify-content:space-between">
+          <div><b>Total: ₹<span id="shopkeeperCartTotal">0</span></b></div>
+          <button onclick="payOrderFromShopkeeper()">Create Order & Amount QR</button>
+        </div>
+
+        <div class="box-sub" style="margin-top:18px">
+          <div class="row" style="justify-content:space-between">
+            <h4 style="margin:0">Staff Menu — Local / No-Phone Workers</h4>
+            <button class="warnbtn" onclick="resetNoPhoneStaffMenu()">Reset Staff Menu (0)</button>
+          </div>
+          <p class="note">மொபைல் இல்லாத ஸ்டாஃப்-க்கு <b>Add (+1)</b> கொடுத்தால் ஆட் அலாரம்/வைப்ரேஷன் வந்து <b>Local / No-Phone Workers (NO-PHONE-STAFF)</b> கணக்கில் சேரும்.</p>
+          <div id="shopkeeperNoPhoneStaffMenu"></div>
+          <p id="shopkeeperNoPhoneMsg" style="margin-top:8px"></p>
+        </div>
       </div>
     </section>
 
@@ -223,7 +259,6 @@
           <button onclick="payOrderFromAdmin()">Create Order & Amount QR</button>
         </div>
 
-        <!-- Staff Menu (Mobile இல்லாத / Button Phone Workers - No Quota Limit, No ID Required) -->
         <div class="box-sub" style="margin-top:18px">
           <div class="row" style="justify-content:space-between">
             <h4 style="margin:0">Staff Menu — Local / No-Phone Workers</h4>
@@ -279,7 +314,6 @@
       <div id="admin-settings" class="card hidden">
         <h3>Settings</h3>
 
-        <!-- 0. Shop UPI ID -->
         <div class="box-sub">
           <h4>Shop UPI ID (QR / Payment Account)</h4>
           <div class="row">
@@ -288,7 +322,6 @@
           </div>
         </div>
 
-        <!-- 1. Change Admin Password -->
         <div class="box-sub">
           <h4>Admin Password மாற்றம்</h4>
           <div class="row">
@@ -298,7 +331,6 @@
           </div>
         </div>
 
-        <!-- 2. Dynamic Quota / Accounts -->
         <div class="box-sub">
           <h4>Staff Quota / கணக்கு அமைப்புகள்</h4>
           <div id="quotaInputsList" class="row" style="margin-bottom:10px"></div>
@@ -311,7 +343,6 @@
           <button onclick="saveQuota()">Save Quota</button>
         </div>
 
-        <!-- 3. Add / Edit / Delete Menu Items -->
         <div class="box-sub">
           <h4>புதிய மெனு ஐட்டம் சேர்க்க / மாற்ற (Juice, Vadai, Snacks...)</h4>
           <div class="row" style="margin-bottom:10px">
@@ -328,7 +359,6 @@
           <div id="adminMenuList"></div>
         </div>
 
-        <!-- 4. Daily Reset -->
         <div class="box-sub">
           <h4>இன்றைய கணக்கு Reset (புதிய நாள் / ஷிப்ட்)</h4>
           <p class="note">நாள் மாறும்போது தானாகவே 0-லிருந்து தொடங்கும். இடையிலேயே ரீசெட் செய்ய வேண்டுமானால் கீழே உள்ள பட்டனைப் பயன்படுத்தவும்.</p>
@@ -388,35 +418,35 @@
     const I18N = {
       ta: {
         home: "முகப்பு", lastOrder: "கடைசி ஆர்டர்:", staffLogin: "ஸ்டாஃப் லாகின்",
-        staffEnter: "உள்ளே செல்ல", adminLogin: "ஷாப் கீப்பர் (Admin)",
+        staffEnter: "உள்ளே செல்ல", adminLogin: "Admin (கணக்கு & Settings)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI ஆப் திறந்ததும் உள்ளே சென்று Scan QR தொட்டு, ஷாப்கீப்பரின் திரையில் உள்ள Amount QR-ஐ ஸ்கேன் செய்யவும்.",
         today: "இன்று", recorded: "ஸ்கேன் ஆகிவிட்டது! பதிவாகிவிட்டது.", quotaDone: "இன்றைய கணக்கு முடிந்தது."
       },
       en: {
         home: "Home", lastOrder: "Last Order:", staffLogin: "Staff Login",
-        staffEnter: "Enter", adminLogin: "Shopkeeper (Admin)",
+        staffEnter: "Enter", adminLogin: "Admin (Reports & Settings)",
         custMenuTitle: "Customer Menu",
         upiHint: "After opening UPI app, tap Scan QR and scan the Amount QR on shopkeeper screen.",
         today: "Today", recorded: "Scanned & Recorded!", quotaDone: "Daily quota reached."
       },
       te: {
         home: "హోమ్", lastOrder: "చివరి ఆర్డర్:", staffLogin: "స్టాఫ్ లాగిన్",
-        staffEnter: "లోపలికి", adminLogin: "షాప్ కీపర్ (Admin)",
+        staffEnter: "లోపలికి", adminLogin: "Admin (రిపోర్ట్స్ & సెట్టింగ్స్)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI యాప్ తెరిచి Scan QR ద్వారా షాప్ కీపర్ స్క్రీన్‌లోని Amount QR స్కాన్ చేయండి.",
         today: "ఈరోజు", recorded: "స్కాన్ అయింది! నమోదైంది.", quotaDone: "నేటి కోటా పూర్తయింది."
       },
       hi: {
         home: "होम", lastOrder: "आखिरी ऑर्डर:", staffLogin: "स्टाफ लॉगिन",
-        staffEnter: "अंदर जाएं", adminLogin: "दुकानदार (Admin)",
+        staffEnter: "अंदर जाएं", adminLogin: "Admin (रिपोर्ट और सेटिंग्स)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI ऐप खोलकर Scan QR से दुकानदार की स्क्रीन पर Amount QR स्कैन करें।",
         today: "आज", recorded: "स्कैन हो गया! दर्ज हो गया।", quotaDone: "आज का कोटा पूरा हुआ।"
       },
       kn: {
         home: "ಮುಖಪುಟ", lastOrder: "ಕೊನೆಯ ಆರ್ಡರ್:", staffLogin: "ಸಿಬ್ಬಂದಿ ಲಾಗಿನ್",
-        staffEnter: "ಒಳಗೆ ಹೋಗಿ", adminLogin: "ಅಂಗಡಿ ಮಾಲೀಕ (Admin)",
+        staffEnter: "ಒಳಗೆ ಹೋಗಿ", adminLogin: "Admin (ವರದಿ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್)",
         custMenuTitle: "Customer Menu",
         upiHint: "UPI ಆ್ಯಪ್ ತೆರೆದು Scan QR ಮೂಲಕ ಅಂಗಡಿಯವರ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿರುವ Amount QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
         today: "ಇಂದು", recorded: "ಸ್ಕ್ಯಾನ್ ಆಗಿದೆ! ದಾಖಲಾಗಿದೆ.", quotaDone: "ಇಂದಿನ ಕೋಟಾ ಮುಗಿದಿದೆ."
@@ -572,6 +602,7 @@
           localStorage.setItem("teaShopState_v3", JSON.stringify(state));
           renderClaimSelect();
           if (!document.getElementById("view-customer").classList.contains("hidden")) renderCustomerMenu();
+          if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) renderShopkeeperView();
           if (!document.getElementById("view-staff").classList.contains("hidden")) renderStaff();
           if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
           checkNewAdminAlerts();
@@ -673,7 +704,7 @@
     };
 
     window.showView = function(name) {
-      ["home", "staff", "customer", "admin"].forEach(v => {
+      ["home", "shopkeeper", "staff", "customer", "admin"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
       });
       if (name !== "admin") {
@@ -681,6 +712,7 @@
         document.getElementById("adminAlarmBanner").classList.add("hidden");
       }
       stopScanner();
+      if (name === "shopkeeper") renderShopkeeperView();
       if (name === "staff") renderStaff();
       if (name === "customer") renderCustomerMenu();
       if (name === "admin") {
@@ -828,9 +860,14 @@
       if (kind === "teas") entry.teas = nextUsed;
       if (kind === "snacks") entry.snacks = nextUsed;
       saveState();
-      document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="ok">🔔 ஆட் ஆகிவிட்டது! ${label} — Total: ${nextUsed}</span>`;
+      const msgHtml = `<span class="ok">🔔 ஆட் ஆகிவிட்டது! ${label} — Total: ${nextUsed}</span>`;
+      const adminMsg = document.getElementById("noPhoneStaffMsg");
+      const shopMsg = document.getElementById("shopkeeperNoPhoneMsg");
+      if (adminMsg) adminMsg.innerHTML = msgHtml;
+      if (shopMsg) shopMsg.innerHTML = msgHtml;
       triggerScanSuccessFeedback();
-      renderAdmin();
+      if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
+      if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) renderShopkeeperView();
     };
 
     window.resetNoPhoneStaffMenu = function() {
@@ -844,8 +881,13 @@
         counts: { teas: 0, coffee: 0, snacks: 0 }
       };
       saveState();
-      document.getElementById("noPhoneStaffMsg").innerHTML = `<span class="ok">🔄 Staff Menu Reset ஆகிவிட்டது (0).</span>`;
-      renderAdmin();
+      const msgHtml = `<span class="ok">🔄 Staff Menu Reset ஆகிவிட்டது (0).</span>`;
+      const adminMsg = document.getElementById("noPhoneStaffMsg");
+      const shopMsg = document.getElementById("shopkeeperNoPhoneMsg");
+      if (adminMsg) adminMsg.innerHTML = msgHtml;
+      if (shopMsg) shopMsg.innerHTML = msgHtml;
+      if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
+      if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) renderShopkeeperView();
     };
 
     window.ackQuotaAlert = function(id) {
@@ -905,6 +947,24 @@
       return total;
     }
 
+    function renderNoPhoneRows(targetId) {
+      const noPhoneEntry = getStaffEntry(todayKey(), NO_PHONE_STAFF);
+      document.getElementById(targetId).innerHTML = NO_PHONE_ITEMS.map(item => {
+        const used = Number(noPhoneEntry.counts[item.kind] || 0);
+        return `
+          <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
+            <div><b>${item.label}</b> — <span class="note">Count: <b>${used}</b></span></div>
+            <button class="okbtn" onclick="recordNoPhoneStaffAdd('${item.kind}', '${item.label}')">Add (+1)</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderShopkeeperView() {
+      renderMenuRows("shopkeeperMenuList", "shopkeeperCartTotal");
+      renderNoPhoneRows("shopkeeperNoPhoneStaffMenu");
+    }
+
     function renderCustomerMenu() {
       renderMenuRows("customerMenuList", "cartTotal");
     }
@@ -912,6 +972,9 @@
     window.changeQty = function(id, delta) {
       cart[id] = Math.max(0, (cart[id] || 0) + delta);
       renderCustomerMenu();
+      if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) {
+        renderMenuRows("shopkeeperMenuList", "shopkeeperCartTotal");
+      }
       if (!document.getElementById("view-admin").classList.contains("hidden")) {
         renderMenuRows("adminCustomerMenuList", "adminCartTotal");
       }
@@ -975,6 +1038,14 @@
       createOrderFromCart(true);
     };
 
+    window.payOrderFromShopkeeper = function() {
+      const order = createOrderFromCart(false);
+      if (!order) return;
+      cart = {};
+      renderShopkeeperView();
+      openOrderQrModal(order.orderId);
+    };
+
     window.payOrderFromAdmin = function() {
       const order = createOrderFromCart(false);
       if (!order) return;
@@ -994,7 +1065,7 @@
         order.status = "PAID";
         saveState();
         closeOrderModal();
-        renderAdmin();
+        if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
       };
       document.getElementById("orderQrModal").classList.add("open");
     };
@@ -1171,17 +1242,7 @@
         : `<tr><td colspan="6">இன்று கஸ்டமர் ஆர்டர் இல்லை.</td></tr>`;
 
       renderMenuRows("adminCustomerMenuList", "adminCartTotal");
-
-      const noPhoneEntry = getStaffEntry(d, NO_PHONE_STAFF);
-      document.getElementById("adminNoPhoneStaffMenu").innerHTML = NO_PHONE_ITEMS.map(item => {
-        const used = Number(noPhoneEntry.counts[item.kind] || 0);
-        return `
-          <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
-            <div><b>${item.label}</b> — <span class="note">Count: <b>${used}</b></span></div>
-            <button class="okbtn" onclick="recordNoPhoneStaffAdd('${item.kind}', '${item.label}')">Add (+1)</button>
-          </div>
-        `;
-      }).join("");
+      renderNoPhoneRows("adminNoPhoneStaffMenu");
 
       document.getElementById("upiIdInput").value = state.upiId || "";
 
