@@ -226,7 +226,6 @@
     <section id="view-admin" class="hidden">
       <div class="tabs">
         <button class="tab active" onclick="switchAdminTab('customer', this)">Customer லிஸ்ட் & Amount QR</button>
-        <button class="tab secondary" onclick="switchAdminTab('menu', this)">Customer Menu</button>
         <button class="tab secondary" onclick="switchAdminTab('overall', this)">Overall கணக்கு</button>
         <button class="tab secondary" onclick="switchAdminTab('staff', this)">Staff லிஸ்ட்</button>
         <button class="tab secondary" onclick="switchAdminTab('qr', this)">Shop QR Codes</button>
@@ -248,26 +247,6 @@
           </thead>
           <tbody id="customerReportBody"></tbody>
         </table>
-      </div>
-
-      <div id="admin-menu" class="card hidden">
-        <h3>Shopkeeper Customer Menu (Order & Amount QR)</h3>
-        <div id="adminCustomerMenuList"></div>
-        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
-        <div class="row" style="justify-content:space-between">
-          <div><b>Total: ₹<span id="adminCartTotal">0</span></b></div>
-          <button onclick="payOrderFromAdmin()">Create Order & Amount QR</button>
-        </div>
-
-        <div class="box-sub" style="margin-top:18px">
-          <div class="row" style="justify-content:space-between">
-            <h4 style="margin:0">Staff Menu — Local / No-Phone Workers</h4>
-            <button class="warnbtn" onclick="resetNoPhoneStaffMenu()">Reset Staff Menu (0)</button>
-          </div>
-          <p class="note">மொபைல் இல்லாத ஸ்டாஃப்-க்கு <b>Add (+1)</b> கொடுத்தால் ஆட் அலாரம்/வைப்ரேஷன் வந்து <b>Local / No-Phone Workers (NO-PHONE-STAFF)</b> கணக்கில் அப்படியே ஏறிக்கொண்டே இருக்கும்.</p>
-          <div id="adminNoPhoneStaffMenu"></div>
-          <p id="noPhoneStaffMsg" style="margin-top:8px"></p>
-        </div>
       </div>
 
       <div id="admin-overall" class="card hidden">
@@ -861,9 +840,7 @@
       if (kind === "snacks") entry.snacks = nextUsed;
       saveState();
       const msgHtml = `<span class="ok">🔔 ஆட் ஆகிவிட்டது! ${label} — Total: ${nextUsed}</span>`;
-      const adminMsg = document.getElementById("noPhoneStaffMsg");
       const shopMsg = document.getElementById("shopkeeperNoPhoneMsg");
-      if (adminMsg) adminMsg.innerHTML = msgHtml;
       if (shopMsg) shopMsg.innerHTML = msgHtml;
       triggerScanSuccessFeedback();
       if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
@@ -882,9 +859,7 @@
       };
       saveState();
       const msgHtml = `<span class="ok">🔄 Staff Menu Reset ஆகிவிட்டது (0).</span>`;
-      const adminMsg = document.getElementById("noPhoneStaffMsg");
       const shopMsg = document.getElementById("shopkeeperNoPhoneMsg");
-      if (adminMsg) adminMsg.innerHTML = msgHtml;
       if (shopMsg) shopMsg.innerHTML = msgHtml;
       if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
       if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) renderShopkeeperView();
@@ -919,7 +894,7 @@
     };
 
     window.switchAdminTab = function(tab, el) {
-      ["customer", "menu", "overall", "staff", "qr", "settings"].forEach(t => {
+      ["customer", "overall", "staff", "qr", "settings"].forEach(t => {
         document.getElementById("admin-" + t).classList.toggle("hidden", t !== tab);
       });
       document.querySelectorAll(".tab").forEach(b => b.classList.add("secondary"));
@@ -974,9 +949,6 @@
       renderCustomerMenu();
       if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) {
         renderMenuRows("shopkeeperMenuList", "shopkeeperCartTotal");
-      }
-      if (!document.getElementById("view-admin").classList.contains("hidden")) {
-        renderMenuRows("adminCustomerMenuList", "adminCartTotal");
       }
     };
 
@@ -1043,14 +1015,6 @@
       if (!order) return;
       cart = {};
       renderShopkeeperView();
-      openOrderQrModal(order.orderId);
-    };
-
-    window.payOrderFromAdmin = function() {
-      const order = createOrderFromCart(false);
-      if (!order) return;
-      cart = {};
-      renderMenuRows("adminCustomerMenuList", "adminCartTotal");
       openOrderQrModal(order.orderId);
     };
 
@@ -1240,9 +1204,6 @@
             </tr>
           `).join("")
         : `<tr><td colspan="6">இன்று கஸ்டமர் ஆர்டர் இல்லை.</td></tr>`;
-
-      renderMenuRows("adminCustomerMenuList", "adminCartTotal");
-      renderNoPhoneRows("adminNoPhoneStaffMenu");
 
       document.getElementById("upiIdInput").value = state.upiId || "";
 
