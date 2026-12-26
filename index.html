@@ -83,6 +83,20 @@
   </header>
 
   <main>
+    <!-- Shopkeeper Live New Customer Order Banner -->
+    <div id="shopOrderAlertBanner" class="card ok-banner hidden">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="ok">🛎️ புதிய கஸ்டமர் ஆர்டர் வந்திருக்கு!</div>
+          <div id="shopOrderAlertText" style="font-weight:600;margin-top:4px"></div>
+        </div>
+        <div class="row">
+          <button class="okbtn" onclick="showView('shopkeeper')">Orders பார்க்க</button>
+          <button class="secondary" onclick="dismissShopOrderBanner()">OK</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Admin Quota Exceeded Live Alarm Banner -->
     <div id="adminAlarmBanner" class="card alarm-banner hidden">
       <div class="row" style="justify-content:space-between">
@@ -121,7 +135,7 @@
 
       <div class="card">
         <h3>ஷாப் கீப்பர் — Customer Menu</h3>
-        <p class="note">கடையில் வேலை செய்ற ஷாப் கீப்பர் நேரடியாக Customer Menu, Amount QR மற்றும் Staff Menu பயன்படுத்த.</p>
+        <p class="note">கடையில் வேலை செய்ற ஷாப் கீப்பர் நேரடியாக Customer Menu, Live Customer Orders, Amount QR மற்றும் Staff Menu பயன்படுத்த.</p>
         <button class="okbtn" onclick="showView('shopkeeper')">Customer Menu திறக்க</button>
       </div>
 
@@ -139,12 +153,33 @@
       <div class="card">
         <div class="row" style="justify-content:space-between">
           <div>
-            <h3 style="margin:0">ஷாப் கீப்பர் — Customer Menu</h3>
-            <div class="note">ஆர்டர் போட்டு Amount QR உருவாக்கவும், கீழே Staff Menu மூலம் மொபைல் இல்லாத ஸ்டாஃப் கவுண்ட் சேர்க்கவும்.</div>
+            <h3 style="margin:0">ஷாப் கீப்பர் — Customer Menu & Live Orders</h3>
+            <div class="note">Google Lens வழியாக வந்த கஸ்டமர் ஆர்டர்கள் கீழே நேரடியாகத் தெரியும் (எந்த ஐட்டம், எத்தனை, தொகை).</div>
           </div>
           <button class="secondary" onclick="showView('home')">முகப்பு</button>
         </div>
-        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
+
+        <div class="box-sub">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <h4 style="margin:0">Live Customer Orders (Today)</h4>
+            <div class="note" id="shopkeeperOrderSummary"></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Time</th>
+                <th>Items (டீ / காபி / ஸ்நாக்ஸ்)</th>
+                <th>Amount</th>
+                <th>QR</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="shopkeeperOrdersBody"></tbody>
+          </table>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0" />
         <div id="shopkeeperMenuList"></div>
         <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
         <div class="row" style="justify-content:space-between">
@@ -471,6 +506,7 @@
     let scanRaf = null;
     let cloudEnabled = false;
     let seenAlertIds = new Set(JSON.parse(localStorage.getItem("teaShopSeenAlerts") || "[]"));
+    let seenOrderIds = new Set(JSON.parse(localStorage.getItem("teaShopSeenOrders") || "[]"));
     let isAdminLoggedIn = false;
 
     let audioCtx = null;
@@ -540,6 +576,10 @@
       closeQuotaAlarmModal();
     };
 
+    window.dismissShopOrderBanner = function() {
+      document.getElementById("shopOrderAlertBanner").classList.add("hidden");
+    };
+
     window.hideStaffAlert = function() {
       document.getElementById("staffAlertBox").classList.add("hidden");
       closeQuotaAlarmModal();
@@ -548,6 +588,22 @@
     window.hideStaffSuccess = function() {
       document.getElementById("staffSuccessBox").classList.add("hidden");
     };
+
+    function checkNewCustomerOrders() {
+      const isCustomerPage = !document.getElementById("view-customer").classList.contains("hidden");
+      if (isCustomerPage) return;
+      const d = todayKey();
+      const latest = state.customerLogs.find(c => c.date === d && c.source === "customer");
+      if (!latest) return;
+      if (!seenOrderIds.has(latest.orderId)) {
+        seenOrderIds.add(latest.orderId);
+        localStorage.setItem("teaShopSeenOrders", JSON.stringify([...seenOrderIds].slice(-100)));
+        document.getElementById("shopOrderAlertText").textContent =
+          `${latest.orderId} — ${latest.itemsText} (₹${latest.amount})`;
+        document.getElementById("shopOrderAlertBanner").classList.remove("hidden");
+        triggerScanSuccessFeedback();
+      }
+    }
 
     function checkNewAdminAlerts() {
       if (!isAdminLoggedIn) return;
@@ -585,6 +641,7 @@
           if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) renderShopkeeperView();
           if (!document.getElementById("view-staff").classList.contains("hidden")) renderStaff();
           if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
+          checkNewCustomerOrders();
           checkNewAdminAlerts();
         }
       });
@@ -716,6 +773,9 @@
       ["home", "shopkeeper", "staff", "customer", "admin"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
       });
+      if (name === "shopkeeper") {
+        document.getElementById("shopOrderAlertBanner").classList.add("hidden");
+      }
       if (name !== "admin") {
         isAdminLoggedIn = false;
         document.getElementById("adminAlarmBanner").classList.add("hidden");
@@ -965,7 +1025,32 @@
       }).join("");
     }
 
+    function renderOrdersTableRows(orders) {
+      if (!orders.length) return `<tr><td colspan="6">இன்று கஸ்டமர் ஆர்டர் இல்லை.</td></tr>`;
+      return orders.map(c => `
+        <tr>
+          <td><b>${c.orderId}</b></td>
+          <td>${c.time}</td>
+          <td>${c.itemsText}</td>
+          <td><b>₹${c.amount}</b></td>
+          <td><button class="secondary" onclick="openOrderQrModal('${c.orderId}')">Amount QR</button></td>
+          <td>
+            ${c.status === "PAID"
+              ? `<span class="ok">PAID</span>`
+              : `<span class="warn">PENDING</span> <button class="okbtn" onclick="markOrderPaid('${c.orderId}')">Confirm</button>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
     function renderShopkeeperView() {
+      const d = todayKey();
+      const orders = state.customerLogs.filter(c => c.date === d);
+      const totalAmt = orders.reduce((s, c) => s + c.amount, 0);
+      const paidAmt = orders.filter(c => c.status === "PAID").reduce((s, c) => s + c.amount, 0);
+      document.getElementById("shopkeeperOrderSummary").textContent =
+        `Orders: ${orders.length} | Paid: ₹${paidAmt} / Total: ₹${totalAmt}`;
+      document.getElementById("shopkeeperOrdersBody").innerHTML = renderOrdersTableRows(orders);
       renderMenuRows("shopkeeperMenuList", "shopkeeperCartTotal");
       renderNoPhoneRows("shopkeeperNoPhoneStaffMenu");
     }
@@ -1000,7 +1085,7 @@
       document.getElementById("bannerAmount").textContent = order.amount;
     }
 
-    function createOrderFromCart() {
+    function createOrderFromCart(source = "customer") {
       const total = state.menu.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
       if (total <= 0) {
         alert("குறைந்தது ஒரு ஐட்டமாவது தேர்ந்தெடுக்கவும்.");
@@ -1014,8 +1099,11 @@
         time: new Date().toLocaleTimeString(),
         itemsText: parts.join(", "),
         amount: total,
+        source,
         status: "PENDING"
       };
+      seenOrderIds.add(orderId);
+      localStorage.setItem("teaShopSeenOrders", JSON.stringify([...seenOrderIds].slice(-100)));
       state.customerLogs.unshift(order);
       saveState();
       updateLastOrderBanner(order);
@@ -1031,13 +1119,13 @@
     }
 
     window.payOrderCustomer = async function() {
-      const order = createOrderFromCart();
+      const order = createOrderFromCart("customer");
       if (!order) return;
       await openUpiAppManual("gpay");
     };
 
     window.payOrderFromShopkeeper = function() {
-      const order = createOrderFromCart();
+      const order = createOrderFromCart("shopkeeper");
       if (!order) return;
       cart = {};
       renderShopkeeperView();
@@ -1056,6 +1144,7 @@
         saveState();
         closeOrderModal();
         if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
+        if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) renderShopkeeperView();
       };
       document.getElementById("orderQrModal").classList.add("open");
     };
@@ -1069,7 +1158,8 @@
       if (!order) return;
       order.status = "PAID";
       saveState();
-      renderAdmin();
+      if (!document.getElementById("view-admin").classList.contains("hidden")) renderAdmin();
+      if (!document.getElementById("view-shopkeeper").classList.contains("hidden")) renderShopkeeperView();
     };
 
     window.addQuotaCategory = function() {
@@ -1214,22 +1304,7 @@
           `).join("")
         : `<tr><td colspan="5">இன்று எல்லை மீறிய அலர்ட் இல்லை.</td></tr>`;
 
-      document.getElementById("customerReportBody").innerHTML = custOrders.length
-        ? custOrders.map(c => `
-            <tr>
-              <td><b>${c.orderId}</b></td>
-              <td>${c.time}</td>
-              <td>${c.itemsText}</td>
-              <td>₹${c.amount}</td>
-              <td><button class="secondary" onclick="openOrderQrModal('${c.orderId}')">Amount QR</button></td>
-              <td>
-                ${c.status === "PAID"
-                  ? `<span class="ok">PAID</span>`
-                  : `<span class="warn">PENDING</span> <button class="okbtn" onclick="markOrderPaid('${c.orderId}')">Confirm</button>`}
-              </td>
-            </tr>
-          `).join("")
-        : `<tr><td colspan="6">இன்று கஸ்டமர் ஆர்டர் இல்லை.</td></tr>`;
+      document.getElementById("customerReportBody").innerHTML = renderOrdersTableRows(custOrders);
 
       document.getElementById("upiIdInput").value = state.upiId || "";
 
