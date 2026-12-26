@@ -103,7 +103,7 @@
         <div><b id="lblLastOrder">கடைசி ஆர்டர்:</b> <span id="bannerOrderId"></span> — <b>₹<span id="bannerAmount">0</span></b></div>
         <div class="row">
           <button class="secondary" onclick="copyUpiId()">Copy UPI ID</button>
-          <a id="bannerUpiLink" class="btn" href="#">Open UPI App</a>
+          <button class="btn" onclick="openUpiAppManual('gpay')">Open GPay</button>
         </div>
       </div>
     </div>
@@ -211,11 +211,12 @@
 
         <div id="paymentFallbackBox" class="pay-box hidden">
           <div><b>Order ID:</b> <span id="lastOrderId"></span> | <b>Amount: ₹<span id="payAmountText">0</span></b></div>
-          <p class="note" id="lblUpiHint">UPI ஆப் திறந்ததும் உள்ளே சென்று Scan QR தொட்டு, ஷாப்கீப்பரின் திரையில் உள்ள Amount QR-ஐ ஸ்கேன் செய்யவும்.</p>
+          <div style="margin-top:4px"><b>UPI ID:</b> <span id="payUpiText"></span></div>
+          <p class="note" id="lblUpiHint">UPI ID காப்பி ஆகிவிட்டது. Google Pay திறந்ததும் உள்ளே சென்று Scan QR அல்லது Pay by UPI ID மூலம் கைமுறையாகப் பணம் கட்டவும்.</p>
           <div class="row" style="margin-top:8px">
-            <a id="gpayLink" class="btn" href="#">GPay</a>
-            <a id="phonepeLink" class="btn secondary" href="#">PhonePe</a>
-            <a id="paytmLink" class="btn secondary" href="#">Paytm</a>
+            <button id="gpayBtn" class="btn" onclick="openUpiAppManual('gpay')">GPay</button>
+            <button id="phonepeBtn" class="btn secondary" onclick="openUpiAppManual('phonepe')">PhonePe</button>
+            <button id="paytmBtn" class="btn secondary" onclick="openUpiAppManual('paytm')">Paytm</button>
             <button class="secondary" onclick="copyUpiId()">Copy UPI ID</button>
           </div>
         </div>
@@ -399,35 +400,35 @@
         home: "முகப்பு", lastOrder: "கடைசி ஆர்டர்:", staffLogin: "ஸ்டாஃப் லாகின்",
         staffEnter: "உள்ளே செல்ல", adminLogin: "Admin (கணக்கு & Settings)",
         custMenuTitle: "Customer Menu",
-        upiHint: "UPI ஆப் திறந்ததும் உள்ளே சென்று Scan QR தொட்டு, ஷாப்கீப்பரின் திரையில் உள்ள Amount QR-ஐ ஸ்கேன் செய்யவும்.",
+        upiHint: "UPI ID காப்பி ஆகிவிட்டது. Google Pay திறந்ததும் உள்ளே சென்று Scan QR அல்லது Pay by UPI ID மூலம் கைமுறையாகப் பணம் கட்டவும்.",
         today: "இன்று", recorded: "ஸ்கேன் ஆகிவிட்டது! பதிவாகிவிட்டது.", quotaDone: "இன்றைய கணக்கு முடிந்தது."
       },
       en: {
         home: "Home", lastOrder: "Last Order:", staffLogin: "Staff Login",
         staffEnter: "Enter", adminLogin: "Admin (Reports & Settings)",
         custMenuTitle: "Customer Menu",
-        upiHint: "After opening UPI app, tap Scan QR and scan the Amount QR on shopkeeper screen.",
+        upiHint: "UPI ID copied. Open Google Pay and manually use Scan QR or Pay by UPI ID.",
         today: "Today", recorded: "Scanned & Recorded!", quotaDone: "Daily quota reached."
       },
       te: {
         home: "హోమ్", lastOrder: "చివరి ఆర్డర్:", staffLogin: "స్టాఫ్ లాగిన్",
         staffEnter: "లోపలికి", adminLogin: "Admin (రిపోర్ట్స్ & సెట్టింగ్స్)",
         custMenuTitle: "Customer Menu",
-        upiHint: "UPI యాప్ తెరిచి Scan QR ద్వారా షాప్ కీపర్ స్క్రీన్‌లోని Amount QR స్కాన్ చేయండి.",
+        upiHint: "UPI ID కాపీ అయింది. Google Pay తెరిచి Scan QR లేదా Pay by UPI ID ద్వారా చెల్లించండి.",
         today: "ఈరోజు", recorded: "స్కాన్ అయింది! నమోదైంది.", quotaDone: "నేటి కోటా పూర్తయింది."
       },
       hi: {
         home: "होम", lastOrder: "आखिरी ऑर्डर:", staffLogin: "स्टाफ लॉगिन",
         staffEnter: "अंदर जाएं", adminLogin: "Admin (रिपोर्ट और सेटिंग्स)",
         custMenuTitle: "Customer Menu",
-        upiHint: "UPI ऐप खोलकर Scan QR से दुकानदार की स्क्रीन पर Amount QR स्कैन करें।",
+        upiHint: "UPI ID कॉपी हो गई है। Google Pay खोलकर Scan QR या Pay by UPI ID से भुगतान करें।",
         today: "आज", recorded: "स्कैन हो गया! दर्ज हो गया।", quotaDone: "आज का कोटा पूरा हुआ।"
       },
       kn: {
         home: "ಮುಖಪುಟ", lastOrder: "ಕೊನೆಯ ಆರ್ಡರ್:", staffLogin: "ಸಿಬ್ಬಂದಿ ಲಾಗಿನ್",
         staffEnter: "ಒಳಗೆ ಹೋಗಿ", adminLogin: "Admin (ವರದಿ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್)",
         custMenuTitle: "Customer Menu",
-        upiHint: "UPI ಆ್ಯಪ್ ತೆರೆದು Scan QR ಮೂಲಕ ಅಂಗಡಿಯವರ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿರುವ Amount QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
+        upiHint: "UPI ID ಕಾಪಿ ಆಗಿದೆ. Google Pay ತೆರೆದು Scan QR ಅಥವಾ Pay by UPI ID ಮೂಲಕ ಪಾವತಿಸಿ.",
         today: "ಇಂದು", recorded: "ಸ್ಕ್ಯಾನ್ ಆಗಿದೆ! ದಾಖಲಾಗಿದೆ.", quotaDone: "ಇಂದಿನ ಕೋಟಾ ಮುಗಿದಿದೆ."
       }
     };
@@ -636,10 +637,39 @@
       return `${base}?mode=customer&shop=${encodeURIComponent(SHOP_ID)}`;
     }
 
-    function buildUpiUrl(amount, orderId) {
-      const upi = state.upiId || "teashop@okaxis";
+    function buildModalQrPayload(amount, orderId) {
+      const upi = (state.upiId || "teashop@okaxis").trim();
       return `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent("Tea Shop")}&am=${amount}&cu=INR&tn=${encodeURIComponent(orderId)}`;
     }
+
+    async function copyShopUpiSilent() {
+      const upi = (state.upiId || "").trim();
+      if (!upi) return false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(upi);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    window.openUpiAppManual = async function(appKey) {
+      await copyShopUpiSilent();
+      const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
+      const packages = {
+        gpay: "com.google.android.apps.nbu.paisa.user",
+        phonepe: "com.phonepe.app",
+        paytm: "net.one97.paytm"
+      };
+      const pkg = packages[appKey] || packages.gpay;
+      if (isAndroid) {
+        window.location.href = `intent://#Intent;package=${pkg};end`;
+      } else {
+        alert(`UPI ID copy ஆகிவிட்டது (${state.upiId || ""}). போனில் GPay/UPI ஆப் திறந்து Scan QR அல்லது Pay by UPI ID மூலம் பணம் கட்டவும்.`);
+      }
+    };
 
     function loadImage(src) {
       return new Promise((resolve, reject) => {
@@ -958,21 +988,19 @@
       alert("UPI ID சேமிக்கப்பட்டது.");
     };
 
-    window.copyUpiId = function() {
-      const upi = state.upiId || "teashop@okaxis";
-      if (navigator.clipboard) navigator.clipboard.writeText(upi);
+    window.copyUpiId = async function() {
+      const upi = (state.upiId || "teashop@okaxis").trim();
+      await copyShopUpiSilent();
       alert("Copied: " + upi);
     };
 
     function updateLastOrderBanner(order) {
-      const upiUrl = buildUpiUrl(order.amount, order.orderId);
       document.getElementById("lastOrderBanner").classList.remove("hidden");
       document.getElementById("bannerOrderId").textContent = order.orderId;
       document.getElementById("bannerAmount").textContent = order.amount;
-      document.getElementById("bannerUpiLink").href = upiUrl;
     }
 
-    function createOrderFromCart(openUpiRedirect) {
+    function createOrderFromCart() {
       const total = state.menu.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
       if (total <= 0) {
         alert("குறைந்தது ஒரு ஐட்டமாவது தேர்ந்தெடுக்கவும்.");
@@ -992,26 +1020,24 @@
       saveState();
       updateLastOrderBanner(order);
 
-      const upiUrl = buildUpiUrl(total, orderId);
       const fallback = document.getElementById("paymentFallbackBox");
       if (fallback) {
         fallback.classList.remove("hidden");
         document.getElementById("lastOrderId").textContent = orderId;
         document.getElementById("payAmountText").textContent = total;
-        document.getElementById("gpayLink").href = upiUrl;
-        document.getElementById("phonepeLink").href = upiUrl;
-        document.getElementById("paytmLink").href = upiUrl;
+        document.getElementById("payUpiText").textContent = state.upiId || "teashop@okaxis";
       }
-      if (openUpiRedirect) window.location.href = upiUrl;
       return order;
     }
 
-    window.payOrderCustomer = function() {
-      createOrderFromCart(true);
+    window.payOrderCustomer = async function() {
+      const order = createOrderFromCart();
+      if (!order) return;
+      await openUpiAppManual("gpay");
     };
 
     window.payOrderFromShopkeeper = function() {
-      const order = createOrderFromCart(false);
+      const order = createOrderFromCart();
       if (!order) return;
       cart = {};
       renderShopkeeperView();
@@ -1021,10 +1047,10 @@
     window.openOrderQrModal = async function(orderId) {
       const order = state.customerLogs.find(o => o.orderId === orderId);
       if (!order) return;
-      const upiUrl = buildUpiUrl(order.amount, order.orderId);
+      const qrPayload = buildModalQrPayload(order.amount, order.orderId);
       document.getElementById("modalOrderTitle").textContent = `${order.orderId} — ₹${order.amount}`;
       document.getElementById("modalOrderMeta").textContent = `${order.itemsText} | ${order.status}`;
-      await drawQrToCanvas("modalOrderCanvas", upiUrl, 240);
+      await drawQrToCanvas("modalOrderCanvas", qrPayload, 240);
       document.getElementById("modalConfirmBtn").onclick = () => {
         order.status = "PAID";
         saveState();
